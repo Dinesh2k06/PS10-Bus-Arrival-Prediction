@@ -1,0 +1,20 @@
+# Day 1 Learning Journal – PS10 Project Foundation
+
+## Day 1 Learning Objectives
+1. Understand why a **modular monolith** is preferred over microservices for an internship-scale real-time ML portal.
+2. Distinguish **liveness** (`/api/v1/health`) from **readiness** (`/api/v1/health/ready`) probes.
+3. Understand **Docker internal networking** vs. **browser-accessible URLs** (`postgres`/`redis` service names inside Docker vs. `http://localhost:8000` in `NEXT_PUBLIC_API_URL`).
+4. Learn how **environment-based configuration** (`pydantic-settings`) and **Alembic** keep credentials out of source control.
+
+## Key Architectural Decisions & Rationale
+
+- **Modular Monolith Backend:** All domain modules (`api`, `models`, `schemas`, `repositories`, `services`, `simulator`, `ml`, `workers`) live in one FastAPI codebase. This avoids distributed-system overhead while keeping clear module boundaries.
+- **Liveness vs. Readiness:** `/api/v1/health` only checks if FastAPI is alive; `/api/v1/health/ready` actively runs `SELECT 1` on PostgreSQL and `PING` on Redis, returning `503 Service Unavailable` if either is down.
+- **Security by Default:** PostgreSQL and Redis are attached only to the internal Docker bridge network (`ps10_internal`) with no public `ports:` exposure.
+- **Offline Training vs. Runtime Inference:** `ml_training/` is separated from `backend/app/ml/` so model training never slows down or destabilizes the live API server.
+
+## Day 1 Reflections & Fixes Applied
+- **Docker BuildKit TLS & Pre-pulling:** `docker compose build` initially hit an `x509: certificate signed by unknown authority` TLS error in BuildKit metadata lookup. Pre-pulling `python:3.10-slim` and `node:22-alpine` via `docker pull` resolved it and allowed both images to build cleanly.
+- **`pydantic-settings` `NoDecode` for Comma-Separated Lists:** Typing `CORS_ORIGINS` as `list[str]` caused `EnvSettingsSource` to attempt JSON decoding on `.env` comma-separated values before the `@field_validator` ran. Annotating it with `Annotated[list[str], NoDecode]` fixed container startup cleanly.
+- **Security Patching:** Upgraded `next` and `eslint-config-next` from `15.3.2` to `15.5.31` to resolve critical Next.js vulnerabilities, then re-verified `npm run lint`, `npm run build`, and Docker image builds.
+- **Final Verification:** All 4 Docker services (`ps10-postgres`, `ps10-redis`, `ps10-backend`, `ps10-frontend`) are `healthy`, `GET /api/v1/health` and `GET /api/v1/health/ready` return `200 OK`, and `pytest` passes `5/5` tests.

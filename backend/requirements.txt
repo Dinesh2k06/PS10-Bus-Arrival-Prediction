@@ -1,0 +1,17 @@
+# Core Web Framework
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+pydantic==2.11.4
+pydantic-settings==2.9.1
+
+# Database & Migrations
+sqlalchemy==2.0.40
+psycopg2-binary==2.9.10
+alembic==1.15.2
+
+# Cache & Messaging Client
+redis==5.2.1
+
+# Testing (Day 1)
+pytest==8.3.5
+httpx==0.28.1

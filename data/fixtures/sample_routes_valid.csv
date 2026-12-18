@@ -1,0 +1,4 @@
+route_code,route_name,direction,stop_code,stop_name,stop_sequence,latitude,longitude,distance_from_start_km
+RT-CSV-01,Synthetic Saravanampatti Loop,MORNING_PICKUP,STP-CSV-1,Synthetic Stop CSV 1 - Saravanampatti,1,11.0792,77.0011,0.0
+RT-CSV-01,Synthetic Saravanampatti Loop,MORNING_PICKUP,STP-CSV-2,Synthetic Stop CSV 2 - Kalapatti,2,11.0615,77.0184,2.8
+RT-CSV-01,Synthetic Saravanampatti Loop,MORNING_PICKUP,STP-CSV-3,Synthetic Stop CSV 3 - Vilankurichi,3,11.0451,77.0042,5.1

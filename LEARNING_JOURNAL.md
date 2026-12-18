@@ -18,3 +18,9 @@
 - **`pydantic-settings` `NoDecode` for Comma-Separated Lists:** Typing `CORS_ORIGINS` as `list[str]` caused `EnvSettingsSource` to attempt JSON decoding on `.env` comma-separated values before the `@field_validator` ran. Annotating it with `Annotated[list[str], NoDecode]` fixed container startup cleanly.
 - **Security Patching:** Upgraded `next` and `eslint-config-next` from `15.3.2` to `15.5.31` to resolve critical Next.js vulnerabilities, then re-verified `npm run lint`, `npm run build`, and Docker image builds.
 - **Final Verification:** All 4 Docker services (`ps10-postgres`, `ps10-redis`, `ps10-backend`, `ps10-frontend`) are `healthy`, `GET /api/v1/health` and `GET /api/v1/health/ready` return `200 OK`, and `pytest` passes `5/5` tests.
+
+# Day 2 Learning Journal – Database & Authentication
+
+- **Composite Foreign Keys for Multi-Tenancy:** Adding `(id, school_id)` unique constraints and composite FKs on `student_assignments` and `parent_student_links` prevents cross-school data mixing at the database level.
+- **PostgreSQL RLS with Connection Pooling:** Using `set_config('app.current_*', ..., true)` (`SET LOCAL`) binds security context strictly to the active transaction so pooled connections never leak another user's identity.
+- **RFC 2606 Test Domains:** `email-validator` rejects `.local` (reserved for mDNS), whereas `.example` (`@ps10-demo.example`) is standards-compliant for synthetic/test accounts.

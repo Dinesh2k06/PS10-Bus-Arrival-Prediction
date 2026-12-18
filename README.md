@@ -2,7 +2,7 @@
 
 An integrated web application providing school bus live tracking, stop-specific arrival predictions, delay notifications, and historical segment-speed ETA fallback during GPS connectivity failures using synthetic data and simulated GPS sources.
 
-> **Current Status:** Phase III – Core Development · **Day 1 (Project Foundation)**
+> **Current Status:** Phase III – Core Development · **Day 2 (Database & Authentication)**
 
 ## Project Overview
 
@@ -78,6 +78,18 @@ An integrated web application providing school bus live tracking, stop-specific 
    npm run build
    ```
 
+## Day 2 Additions & Verification Summary
+
+- **Database & Migrations:** Implemented 18 SQLAlchemy 2.x models across Identity, Transportation, Trips, and Privacy/Audit, with Alembic revisions `d9fc0db58fd4` (initial schema) and `e1a4b2c3d4f5` (PostgreSQL RLS + restricted `ps10_app_runtime` role).
+- **Synthetic Data:** `docker exec ps10-backend python -m app.core.seed` idempotently seeds 1 fictional school, 1 admin, 3 parents, 4 students, 5 buses, 5 routes, 25 pickup stops + 1 school stop, 10 schedules (morning & evening), and 8 student assignments.
+- **Auth & Access Control:** JWT HTTP-only cookies, Argon2id (`argon2-cffi`), double-submit CSRF (`X-CSRF-Token`), Redis-backed login rate limiting, RBAC + resource-level checks, PostgreSQL RLS, `access_logs`, and `deletion_requests`.
+- **Frontend:** Added `/login`, `/admin`, and `/parent` pages using React Hook Form, Zod, TanStack Query, and OpenAPI-generated TypeScript types (`src/lib/api-types.ts`).
+- **Tests:** `17/17` backend `pytest` tests passed against isolated `ps10_bus_portal_test` PostgreSQL; frontend `tsc --noEmit`, `npm run lint`, and `npm run build` passed.
+
 ## Documentation
 
-See [docs/architecture.md](docs/architecture.md) for the system architecture diagram, repository layout, roadmap, and known limitations.
+- [docs/architecture.md](docs/architecture.md) — System architecture, layout, and roadmap
+- [docs/database_schema.md](docs/database_schema.md) — 25-table logical schema & Mermaid ER diagram
+- [docs/authentication.md](docs/authentication.md) — Login, refresh rotation, logout, and activation flow
+- [docs/security.md](docs/security.md) — Argon2id, CSRF, RLS, and audit logging decisions
+- [docs/api_contract.md](docs/api_contract.md) — Versioned REST endpoints (`/api/v1`)

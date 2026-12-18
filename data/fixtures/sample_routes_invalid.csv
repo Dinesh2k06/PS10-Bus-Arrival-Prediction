@@ -1,0 +1,3 @@
+route_code,route_name,direction,stop_code,stop_name,stop_sequence,latitude,longitude,distance_from_start_km
+RT-BAD-01,Invalid Sequence Route,MORNING_PICKUP,STP-BAD-1,Invalid Stop 1,1,11.0500,76.9500,0.0
+RT-BAD-01,Invalid Sequence Route,MORNING_PICKUP,STP-BAD-2,Invalid Stop 2,3,99.9999,76.9600,2.5

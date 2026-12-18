@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type StatusState = "checking" | "connected" | "unavailable";
@@ -154,6 +155,14 @@ export default function HomePage() {
             historical segment-speed ETA fallback during GPS connectivity
             failures.
           </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href="/login"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+            >
+              Portal Sign In
+            </Link>
+          </div>
         </header>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">

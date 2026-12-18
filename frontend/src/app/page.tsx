@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { getApiBaseUrl } from "@/lib/api-client";
 
 type StatusState = "checking" | "connected" | "unavailable";
 
@@ -28,9 +29,6 @@ interface SystemStatus {
   lastChecked: string | null;
 }
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 function StatusBadge({ state }: { state: StatusState }) {
   const styles: Record<StatusState, string> = {
     checking: "bg-amber-100 text-amber-800 border-amber-200",
@@ -54,6 +52,12 @@ function StatusBadge({ state }: { state: StatusState }) {
 }
 
 export default function HomePage() {
+  const [apiBaseUrl, setApiBaseUrl] = useState("http://127.0.0.1:8000");
+
+  useEffect(() => {
+    setApiBaseUrl(getApiBaseUrl());
+  }, []);
+
   const [status, setStatus] = useState<SystemStatus>({
     backend: "checking",
     backendDetail: "Verifying FastAPI liveness...",
@@ -79,8 +83,10 @@ export default function HomePage() {
     let redisState: StatusState = "unavailable";
     let redisDetail = "Readiness check not reached";
 
+    const baseUrl = getApiBaseUrl();
+
     try {
-      const healthRes = await fetch(`${API_BASE_URL}/api/v1/health`, {
+      const healthRes = await fetch(`${baseUrl}/api/v1/health`, {
         cache: "no-store",
       });
       if (healthRes.ok) {
@@ -95,11 +101,11 @@ export default function HomePage() {
         backendDetail = `HTTP ${healthRes.status}`;
       }
     } catch {
-      backendDetail = `Cannot reach ${API_BASE_URL}`;
+      backendDetail = `Cannot reach ${baseUrl}`;
     }
 
     try {
-      const readyRes = await fetch(`${API_BASE_URL}/api/v1/health/ready`, {
+      const readyRes = await fetch(`${baseUrl}/api/v1/health/ready`, {
         cache: "no-store",
       });
       const readyData = (await readyRes.json()) as ReadinessPayload;
@@ -174,7 +180,7 @@ export default function HomePage() {
               <p className="text-sm text-slate-500">
                 Target API:{" "}
                 <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
-                  {API_BASE_URL}
+                  {apiBaseUrl}
                 </code>
                 {status.lastChecked
                   ? ` · Last checked at ${status.lastChecked}`

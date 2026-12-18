@@ -14,8 +14,29 @@ export type ActiveTripItem = components["schemas"]["ActiveTripOut"];
 export type DeletionRequestItem = components["schemas"]["DeletionRequestOut"];
 export type DeletionRequestCreate = components["schemas"]["DeletionRequestCreate"];
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export function getApiBaseUrl(): string {
+  const configured =
+    process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+  if (typeof window === "undefined") {
+    return configured;
+  }
+  try {
+    const url = new URL(configured);
+    if (
+      (window.location.hostname === "127.0.0.1" ||
+        window.location.hostname === "localhost") &&
+      url.hostname !== window.location.hostname
+    ) {
+      url.hostname = window.location.hostname;
+      return url.origin;
+    }
+  } catch {
+    // keep configured URL
+  }
+  return configured;
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 function getCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -51,7 +72,7 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...options,
     method,
     headers,

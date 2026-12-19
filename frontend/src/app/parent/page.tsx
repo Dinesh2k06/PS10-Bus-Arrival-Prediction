@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   apiFetch,
+  ensureFreshSession,
   getApiBaseUrl,
+  notifySessionExpired,
   type ActiveTripItem,
   type DeletionRequestItem,
   type GpsFreshness,
@@ -46,6 +48,7 @@ export default function ParentPage() {
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [liveGps, setLiveGps] = useState<LatestGpsSnapshot | null>(null);
   const [sseStatus, setSseStatus] = useState<string>("Idle");
+  const [sseReconnectSeq, setSseReconnectSeq] = useState<number>(0);
   const [deletionReason, setDeletionReason] = useState("");
   const [deletionNotice, setDeletionNotice] = useState<string | null>(null);
 
@@ -82,7 +85,7 @@ export default function ParentPage() {
     queryKey: ["parent", "active-trips"],
     queryFn: () => apiFetch<ActiveTripItem[]>("/api/v1/parent/trips/active"),
     enabled: isParent,
-    refetchInterval: 10000,
+    refetchInterval: (query) => (query.state.error ? false : 10000),
   });
 
   const deletionQuery = useQuery({
@@ -92,7 +95,7 @@ export default function ParentPage() {
     enabled: isParent,
   });
 
-  const children = childrenQuery.data ?? [];
+  const children = useMemo(() => childrenQuery.data ?? [], [childrenQuery.data]);
   useEffect(() => {
     if (children.length > 0 && !selectedChildId) {
       setSelectedChildId(children[0].id);
@@ -133,9 +136,27 @@ export default function ParentPage() {
       return;
     }
 
+    let disposed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     setSseStatus("Connecting");
     const url = `${getApiBaseUrl()}/api/v1/parent/trips/${tripId}/stream`;
     const es = new EventSource(url, { withCredentials: true });
+
+    const attemptRecovery = async () => {
+      es.close();
+      if (disposed) return;
+      setSseStatus("Refreshing session");
+      const ok = await ensureFreshSession();
+      if (disposed) return;
+      if (ok) {
+        reconnectTimer = setTimeout(() => {
+          if (!disposed) setSseReconnectSeq((n) => n + 1);
+        }, 1000);
+      } else {
+        setSseStatus("Session expired");
+        notifySessionExpired();
+      }
+    };
 
     es.onopen = () => setSseStatus("Connected");
 
@@ -187,7 +208,18 @@ export default function ParentPage() {
       });
     });
 
-    es.addEventListener("stream_closed", () => {
+    es.addEventListener("stream_closed", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as {
+          reason?: string;
+        };
+        if (parsed.reason === "session_revoked") {
+          void attemptRecovery();
+          return;
+        }
+      } catch {
+        // ignore parse errors
+      }
       setSseStatus("Closed");
       es.close();
       void queryClient.invalidateQueries({
@@ -196,13 +228,15 @@ export default function ParentPage() {
     });
 
     es.onerror = () => {
-      setSseStatus("Reconnecting");
+      void attemptRecovery();
     };
 
     return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       es.close();
     };
-  }, [isParent, activeTripForChild?.id, queryClient]);
+  }, [isParent, activeTripForChild?.id, sseReconnectSeq, queryClient]);
 
   const deletionMutation = useMutation({
     mutationFn: (reason: string) =>

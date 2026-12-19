@@ -23,6 +23,27 @@ export type GpsFreshness = components["schemas"]["GpsFreshness"];
 export type TrafficCondition = components["schemas"]["TrafficCondition"];
 export type GpsTestCaseType = components["schemas"]["GpsTestCaseType"];
 
+const LAST_REFRESH_TS_KEY = "ps10_last_auth_refresh_ms";
+const AUTH_NO_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/activate",
+]);
+
+let inFlightRefresh: Promise<boolean> | null = null;
+const sessionExpiredListeners = new Set<() => void>();
+
+export function onSessionExpired(listener: () => void): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+export function notifySessionExpired(): void {
+  sessionExpiredListeners.forEach((listener) => listener());
+}
+
 export function getApiBaseUrl(): string {
   const configured =
     process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
@@ -55,6 +76,67 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match.split("=")[1]) : null;
 }
 
+async function performRefreshRequest(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+
+  const execute = async (): Promise<boolean> => {
+    // Avoid redundant rotation if another browser tab refreshed within the last 2s
+    try {
+      const lastTs = Number(window.localStorage.getItem(LAST_REFRESH_TS_KEY) || "0");
+      if (Date.now() - lastTs < 2000) {
+        return true;
+      }
+    } catch {
+      // ignore storage access issues
+    }
+
+    const headers = new Headers({ "Content-Type": "application/json" });
+    const csrf = getCookie("ps10_csrf_token");
+    if (csrf) {
+      headers.set("X-CSRF-Token", csrf);
+    }
+
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/v1/auth/refresh`, {
+        method: "POST",
+        headers,
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        return false;
+      }
+      try {
+        window.localStorage.setItem(LAST_REFRESH_TS_KEY, String(Date.now()));
+      } catch {
+        // ignore
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
+    return navigator.locks.request("ps10-auth-refresh", execute);
+  }
+  return execute();
+}
+
+/**
+ * Single-flight token refresh shared across concurrent requests in this tab
+ * and serialized across browser tabs via Web Locks.
+ */
+export async function ensureFreshSession(): Promise<boolean> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+  inFlightRefresh = performRefreshRequest().finally(() => {
+    inFlightRefresh = null;
+  });
+  return inFlightRefresh;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -63,14 +145,22 @@ export class ApiError extends Error {
   }
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  /** Override automatic retry on 401 after refresh (default: true for GET/HEAD, false for mutations). */
+  retryOn401?: boolean;
+  /** Internal guard to prevent infinite refresh loops. */
+  _hasRetriedAfterRefresh?: boolean;
+}
+
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit = {}
+  options: ApiFetchOptions = {}
 ): Promise<T> {
-  const method = (options.method ?? "GET").toUpperCase();
-  const headers = new Headers(options.headers);
+  const { retryOn401, _hasRetriedAfterRefresh = false, ...fetchInit } = options;
+  const method = (fetchInit.method ?? "GET").toUpperCase();
+  const headers = new Headers(fetchInit.headers);
 
-  if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+  if (!headers.has("Content-Type") && !(fetchInit.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -82,12 +172,39 @@ export async function apiFetch<T>(
   }
 
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    ...options,
+    ...fetchInit,
     method,
     headers,
     credentials: "include",
     cache: "no-store",
   });
+
+  if (
+    response.status === 401 &&
+    !_hasRetriedAfterRefresh &&
+    !AUTH_NO_REFRESH_PATHS.has(path)
+  ) {
+    const refreshed = await ensureFreshSession();
+    if (!refreshed) {
+      notifySessionExpired();
+      throw new ApiError(401, "Session expired. Please sign in again.");
+    }
+
+    const isSafeMethod = method === "GET" || method === "HEAD";
+    const canRetry = retryOn401 ?? isSafeMethod;
+    if (canRetry) {
+      return apiFetch<T>(path, {
+        ...fetchInit,
+        retryOn401,
+        _hasRetriedAfterRefresh: true,
+      });
+    }
+
+    throw new ApiError(
+      401,
+      "Your session was refreshed. Please repeat your action."
+    );
+  }
 
   if (!response.ok) {
     let detail = `Request failed (${response.status})`;

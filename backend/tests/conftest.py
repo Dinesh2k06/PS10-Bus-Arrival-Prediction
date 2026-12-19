@@ -53,8 +53,11 @@ def db_session(test_engine, seeded_test_db) -> Generator[Session, None, None]:
 
 
 @pytest.fixture()
-def client(test_engine, seeded_test_db) -> Generator[TestClient, None, None]:
+def client(test_engine, seeded_test_db, monkeypatch) -> Generator[TestClient, None, None]:
+    from app.api.v1.endpoints import parent as parent_endpoint
+
     SessionTesting = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    monkeypatch.setattr(parent_endpoint, "SessionLocal", SessionTesting)
 
     def override_get_db() -> Generator[Session, None, None]:
         db = SessionTesting()

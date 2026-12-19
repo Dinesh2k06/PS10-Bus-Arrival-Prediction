@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   apiFetch,
   type GpsIngestResult,
@@ -44,10 +44,10 @@ export default function AdminSimulatorPage() {
     queryKey: ["admin", "simulator", "buses"],
     queryFn: () => apiFetch<SimBusOverview[]>("/api/v1/admin/simulator/buses"),
     enabled: isAdmin,
-    refetchInterval: 4000,
+    refetchInterval: (query) => (query.state.error ? false : 4000),
   });
 
-  const buses = busesQuery.data ?? [];
+  const buses = useMemo(() => busesQuery.data ?? [], [busesQuery.data]);
   const activeBus =
     buses.find((b) => b.bus_id === selectedBusId) ?? buses[0] ?? null;
 
@@ -64,7 +64,7 @@ export default function AdminSimulatorPage() {
         `/api/v1/admin/simulator/trips/${activeBus?.active_trip_id}/gps-history?limit=20`
       ),
     enabled: isAdmin && Boolean(activeBus?.active_trip_id),
-    refetchInterval: 4000,
+    refetchInterval: (query) => (query.state.error ? false : 4000),
   });
 
   const refreshAll = () => {

@@ -1,20 +1,41 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { ApiError, onSessionExpired } from "@/lib/api-client";
 
 export function Providers({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
-            retry: 1,
+            retry: (failureCount, error) => {
+              if (
+                error instanceof ApiError &&
+                (error.status === 401 || error.status === 403)
+              ) {
+                return false;
+              }
+              return failureCount < 1;
+            },
             refetchOnWindowFocus: false,
           },
         },
       })
   );
+
+  useEffect(() => {
+    return onSessionExpired(() => {
+      queryClient.clear();
+      if (pathname !== "/login" && pathname !== "/") {
+        router.replace("/login");
+      }
+    });
+  }, [pathname, queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

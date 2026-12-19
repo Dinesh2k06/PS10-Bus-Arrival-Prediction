@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import hmac
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import (
     ACCESS_COOKIE_NAME,
     CSRF_COOKIE_NAME,
+    CSRF_HEADER_NAME,
     REFRESH_COOKIE_NAME,
     get_current_user,
     get_request_id,
@@ -203,6 +205,13 @@ def refresh_session(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired refresh session",
+        )
+
+    header_csrf = request.headers.get(CSRF_HEADER_NAME) or ""
+    if not hmac.compare_digest(session.csrf_token_hash, hash_token(header_csrf)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="CSRF session mismatch",
         )
 
     user = db.scalar(select(User).where(User.id == session.user_id))

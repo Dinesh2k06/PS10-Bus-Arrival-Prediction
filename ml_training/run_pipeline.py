@@ -35,11 +35,22 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run full PS10 Day 4 ML pipeline")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--smoke", action="store_true", help="Run rapid 5-day smoke test")
-    parser.add_argument("--raw-dir", type=Path, default=DATA_RAW_DIR)
-    parser.add_argument("--processed-dir", type=Path, default=DATA_PROCESSED_DIR)
-    parser.add_argument("--artifacts-dir", type=Path, default=ARTIFACTS_DIR)
-    parser.add_argument("--reports-dir", type=Path, default=REPORTS_ML_DIR)
+    parser.add_argument("--raw-dir", type=Path, default=None)
+    parser.add_argument("--processed-dir", type=Path, default=None)
+    parser.add_argument("--artifacts-dir", type=Path, default=None)
+    parser.add_argument("--reports-dir", type=Path, default=None)
     args = parser.parse_args()
+
+    if args.smoke:
+        raw_dir = args.raw_dir or (ROOT_DIR / "data" / "smoke" / "raw")
+        processed_dir = args.processed_dir or (ROOT_DIR / "data" / "smoke" / "processed")
+        artifacts_dir = args.artifacts_dir or (ROOT_DIR / "artifacts" / "smoke_models")
+        reports_dir = args.reports_dir or (ROOT_DIR / "reports" / "ml_smoke")
+    else:
+        raw_dir = args.raw_dir or DATA_RAW_DIR
+        processed_dir = args.processed_dir or DATA_PROCESSED_DIR
+        artifacts_dir = args.artifacts_dir or ARTIFACTS_DIR
+        reports_dir = args.reports_dir or REPORTS_ML_DIR
 
     cfg = PipelineConfig(
         seed=args.seed,
@@ -47,26 +58,26 @@ def main() -> None:
     )
 
     print("1/7 Generating synthetic historical trips...")
-    gen_counts = generate_historical_datasets(cfg, args.raw_dir)
+    gen_counts = generate_historical_datasets(cfg, raw_dir)
     print("    Generated:", gen_counts)
 
     print("2/7 Validating GPS & trip datasets...")
-    val_summary = validate_datasets(args.raw_dir, args.processed_dir, cfg)
+    val_summary = validate_datasets(raw_dir, processed_dir, cfg)
     print("    Validation:", val_summary)
 
     print("3/7 Running chronological trip split...")
-    split_manifest = split_trips_chronologically(args.raw_dir, args.processed_dir, cfg)
+    split_manifest = split_trips_chronologically(raw_dir, processed_dir, cfg)
     print("    Split:", split_manifest["counts"])
 
     print("4/7 Running EDA & generating charts...")
-    run_eda(args.raw_dir, args.processed_dir, args.reports_dir)
+    run_eda(raw_dir, processed_dir, reports_dir)
 
     print("5/7 Engineering leakage-safe features & historical baseline...")
-    feat_counts = build_features(args.raw_dir, args.processed_dir)
+    feat_counts = build_features(raw_dir, processed_dir)
     print("    Features:", feat_counts)
 
     print("6/7 Training LightGBM regressor...")
-    meta = train_lightgbm_model(args.processed_dir, args.artifacts_dir, cfg)
+    meta = train_lightgbm_model(processed_dir, artifacts_dir, cfg)
     print(
         f"    Trained {meta['model_version']} in {meta['training_duration_sec']}s "
         f"(val MAE={meta['val_mae_minutes']} min, best_iter={meta['best_iteration']})"
@@ -74,9 +85,9 @@ def main() -> None:
 
     print("7/7 Evaluating on held-out test set & verifying artifact predictor...")
     report = evaluate_models(
-        args.raw_dir, args.processed_dir, args.artifacts_dir, args.reports_dir
+        raw_dir, processed_dir, artifacts_dir, reports_dir
     )
-    predictor = OfflineEtaPredictor(args.artifacts_dir)
+    predictor = OfflineEtaPredictor(artifacts_dir)
     print("    Artifact predictor verified. Overall:", report["overall"])
 
 

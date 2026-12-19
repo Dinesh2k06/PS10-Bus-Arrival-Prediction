@@ -29,10 +29,13 @@ data/raw/*.csv
 data/raw/*.parquet
 data/processed/*.csv
 data/processed/*.parquet
+data/smoke/
 artifacts/models/*.joblib
 artifacts/models/*.pkl
 artifacts/models/*.bin
 artifacts/models/*.txt
+artifacts/smoke_models/
+reports/ml_smoke/
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/fixtures/.gitkeep

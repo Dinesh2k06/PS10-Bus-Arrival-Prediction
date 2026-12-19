@@ -40,6 +40,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    volumes:
+      - ./artifacts:/app/artifacts:ro
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432

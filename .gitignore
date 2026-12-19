@@ -32,6 +32,7 @@ data/processed/*.parquet
 artifacts/models/*.joblib
 artifacts/models/*.pkl
 artifacts/models/*.bin
+artifacts/models/*.txt
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/fixtures/.gitkeep

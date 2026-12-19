@@ -6,6 +6,7 @@ from app.models.identity import (
     User,
     UserRole,
 )
+from app.models.ml import ModelVersion, SegmentStatistic
 from app.models.privacy import (
     AccessLog,
     DeletionRequest,
@@ -34,6 +35,7 @@ __all__ = [
     "DeviceCredential",
     "GpsRecord",
     "GpsValidationStatus",
+    "ModelVersion",
     "ParentStudentLink",
     "Route",
     "RouteDirection",
@@ -42,6 +44,7 @@ __all__ = [
     "Schedule",
     "ScheduleStop",
     "School",
+    "SegmentStatistic",
     "ShiftType",
     "Stop",
     "Student",

@@ -1,0 +1,12 @@
+{
+  "raw_gps_count": 147034,
+  "missing_values_count": 0,
+  "duplicate_count": 2769,
+  "invalid_bounds_or_speed_count": 1099,
+  "implausible_jump_count": 1517,
+  "quarantined_total": 2616,
+  "accepted_gps_count": 141649,
+  "valid_late_count": 7170,
+  "total_trips": 500,
+  "total_stop_arrivals": 3000
+}

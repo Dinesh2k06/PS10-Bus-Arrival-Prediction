@@ -52,6 +52,6 @@ PS10-BusArrival/
 4. **Phase III – Real-Time & Portals:** Interactive GPS simulator, Celery/Beat, SSE live updates, Parent & Admin portals.
 5. **Phase IV – Verification & Load Testing:** Playwright E2E, Locust load tests (20 buses), Nginx configuration, CI/CD.
 
-## 4. Known Limitations (Day 3)
-- Automated headless browser inspection via Chrome DevTools requires enabling Chrome remote debugging (`chrome://inspect/#remote-debugging`), so live Leaflet map rendering in Chrome should be confirmed manually at `http://127.0.0.1:3000/parent`.
-- 500 historical trips, LightGBM ETA inference, historical segment-speed fallback, deduplicated delay/arrival notifications, Celery/Beat, and Nginx TLS termination are deferred to Days 4–5.
+## 4. Known Limitations (Day 4)
+- Runtime LightGBM ETA integration, parent countdown UI, historical fallback switching during live outages, deduplicated delay/arrival notifications, Celery/Beat, and Nginx TLS termination are deferred to Day 5+.
+- Offline ML metrics (`5.5977 min` LightGBM MAE vs `10.1341 min` baseline MAE) reflect synthetic Coimbatore corridor simulations, not real-world traffic.

@@ -30,3 +30,9 @@
 - **Atomic Redis Cache Ordering:** Using a Redis Lua script comparing `(recorded_at_ms, sequence_number)` prevents late or out-of-order GPS packets from overwriting a newer verified bus location.
 - **Chronological Neighbor Jump Checks:** Comparing late historical observations against both `prev_rec` and `next_rec` in `gps_records` lets valid delayed packets enter history without triggering false jump quarantines.
 - **SameSite & Hostname Alignment:** Keeping `127.0.0.1` vs `localhost` aligned between the browser and FastAPI ensures `SameSite=lax` HTTP-only cookies and `EventSource(..., { withCredentials: true })` work reliably.
+
+# Day 4 Learning Journal – Historical Dataset & LightGBM ETA
+
+- **Chronological Split vs. Random Row Split:** Splitting individual GPS rows randomly leaks the same trip's speed and traffic into both train and test. Splitting whole trips chronologically (`350 / 75 / 75`) simulates real deployment on unseen future days.
+- **Training-Serving Skew Prevention:** Putting `FEATURE_COLUMNS`, `project_gps_onto_route`, and `compute_baseline_remaining_time` in `backend/app/ml/` guarantees offline training and Day 5 runtime inference compute identical features.
+- **Receipt-Time Causality:** Checking `receipt_timestamp <= prediction_time` ensures delayed GPS packets never leak into historical predictions that occurred before those packets arrived.

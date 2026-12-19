@@ -1,0 +1,32 @@
+{
+  "outage_30": {
+    "q10_sec": -218.9,
+    "q90_sec": 1486.17,
+    "sample_count": 264
+  },
+  "outage_60": {
+    "q10_sec": -221.64,
+    "q90_sec": 1528.06,
+    "sample_count": 259
+  },
+  "outage_120": {
+    "q10_sec": -232.69,
+    "q90_sec": 1567.63,
+    "sample_count": 250
+  },
+  "outage_300": {
+    "q10_sec": -254.41,
+    "q90_sec": 1672.06,
+    "sample_count": 225
+  },
+  "outage_600": {
+    "q10_sec": -264.46,
+    "q90_sec": 1786.24,
+    "sample_count": 190
+  },
+  "GLOBAL": {
+    "q10_sec": -234.33,
+    "q90_sec": 1666.02,
+    "sample_count": 1188
+  }
+}

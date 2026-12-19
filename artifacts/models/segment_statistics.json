@@ -1,0 +1,890 @@
+{
+  "RT-01|EVENING|0|EVENING_PEAK": {
+    "median_speed_kmh": 22.198,
+    "mean_speed_kmh": 21.009,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 497.455,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|1|EVENING_PEAK": {
+    "median_speed_kmh": 19.973,
+    "mean_speed_kmh": 19.527,
+    "median_travel_time_sec": 360.0,
+    "std_travel_time_sec": 358.764,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|2|EVENING_PEAK": {
+    "median_speed_kmh": 22.062,
+    "mean_speed_kmh": 20.793,
+    "median_travel_time_sec": 400.0,
+    "std_travel_time_sec": 336.375,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|3|EVENING_PEAK": {
+    "median_speed_kmh": 21.396,
+    "mean_speed_kmh": 20.618,
+    "median_travel_time_sec": 440.0,
+    "std_travel_time_sec": 490.64,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|4|EVENING_PEAK": {
+    "median_speed_kmh": 16.579,
+    "mean_speed_kmh": 19.654,
+    "median_travel_time_sec": 600.0,
+    "std_travel_time_sec": 511.301,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|0|MORNING_PEAK": {
+    "median_speed_kmh": 21.165,
+    "mean_speed_kmh": 20.572,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 443.959,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|1|MORNING_PEAK": {
+    "median_speed_kmh": 20.466,
+    "mean_speed_kmh": 20.239,
+    "median_travel_time_sec": 460.0,
+    "std_travel_time_sec": 472.049,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|2|MORNING_PEAK": {
+    "median_speed_kmh": 22.062,
+    "mean_speed_kmh": 21.12,
+    "median_travel_time_sec": 400.0,
+    "std_travel_time_sec": 452.486,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|3|MORNING_PEAK": {
+    "median_speed_kmh": 20.544,
+    "mean_speed_kmh": 19.326,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 342.382,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|4|MORNING_PEAK": {
+    "median_speed_kmh": 21.682,
+    "mean_speed_kmh": 21.198,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 322.719,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|0|EVENING_PEAK": {
+    "median_speed_kmh": 23.639,
+    "mean_speed_kmh": 23.524,
+    "median_travel_time_sec": 440.0,
+    "std_travel_time_sec": 403.521,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|1|EVENING_PEAK": {
+    "median_speed_kmh": 22.965,
+    "mean_speed_kmh": 23.889,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 256.357,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|2|EVENING_PEAK": {
+    "median_speed_kmh": 22.822,
+    "mean_speed_kmh": 24.368,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 245.048,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|3|EVENING_PEAK": {
+    "median_speed_kmh": 27.617,
+    "mean_speed_kmh": 25.568,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 284.38,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|4|EVENING_PEAK": {
+    "median_speed_kmh": 21.799,
+    "mean_speed_kmh": 21.548,
+    "median_travel_time_sec": 660.0,
+    "std_travel_time_sec": 705.875,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|0|MORNING_PEAK": {
+    "median_speed_kmh": 22.837,
+    "mean_speed_kmh": 22.639,
+    "median_travel_time_sec": 630.0,
+    "std_travel_time_sec": 535.111,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|1|MORNING_PEAK": {
+    "median_speed_kmh": 23.014,
+    "mean_speed_kmh": 22.961,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 382.371,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|2|MORNING_PEAK": {
+    "median_speed_kmh": 22.822,
+    "mean_speed_kmh": 23.038,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 429.214,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|3|MORNING_PEAK": {
+    "median_speed_kmh": 18.287,
+    "mean_speed_kmh": 20.381,
+    "median_travel_time_sec": 540.0,
+    "std_travel_time_sec": 290.99,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|4|MORNING_PEAK": {
+    "median_speed_kmh": 21.669,
+    "mean_speed_kmh": 21.407,
+    "median_travel_time_sec": 480.0,
+    "std_travel_time_sec": 400.607,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|0|EVENING_PEAK": {
+    "median_speed_kmh": 22.895,
+    "mean_speed_kmh": 21.646,
+    "median_travel_time_sec": 360.0,
+    "std_travel_time_sec": 368.389,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|1|EVENING_PEAK": {
+    "median_speed_kmh": 18.619,
+    "mean_speed_kmh": 20.374,
+    "median_travel_time_sec": 330.0,
+    "std_travel_time_sec": 240.016,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|2|EVENING_PEAK": {
+    "median_speed_kmh": 22.503,
+    "mean_speed_kmh": 21.757,
+    "median_travel_time_sec": 260.0,
+    "std_travel_time_sec": 192.88,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|3|EVENING_PEAK": {
+    "median_speed_kmh": 21.125,
+    "mean_speed_kmh": 21.011,
+    "median_travel_time_sec": 330.0,
+    "std_travel_time_sec": 252.909,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|4|EVENING_PEAK": {
+    "median_speed_kmh": 21.469,
+    "mean_speed_kmh": 22.17,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 366.325,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|0|MORNING_PEAK": {
+    "median_speed_kmh": 20.904,
+    "mean_speed_kmh": 20.207,
+    "median_travel_time_sec": 380.0,
+    "std_travel_time_sec": 379.112,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|1|MORNING_PEAK": {
+    "median_speed_kmh": 18.842,
+    "mean_speed_kmh": 18.906,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 216.287,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|2|MORNING_PEAK": {
+    "median_speed_kmh": 21.67,
+    "mean_speed_kmh": 20.98,
+    "median_travel_time_sec": 270.0,
+    "std_travel_time_sec": 239.976,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|3|MORNING_PEAK": {
+    "median_speed_kmh": 23.632,
+    "mean_speed_kmh": 20.816,
+    "median_travel_time_sec": 260.0,
+    "std_travel_time_sec": 200.539,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|4|MORNING_PEAK": {
+    "median_speed_kmh": 17.918,
+    "mean_speed_kmh": 19.056,
+    "median_travel_time_sec": 460.0,
+    "std_travel_time_sec": 374.344,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|0|EVENING_PEAK": {
+    "median_speed_kmh": 18.25,
+    "mean_speed_kmh": 18.81,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 360.651,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|1|EVENING_PEAK": {
+    "median_speed_kmh": 21.636,
+    "mean_speed_kmh": 21.297,
+    "median_travel_time_sec": 210.0,
+    "std_travel_time_sec": 175.988,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|2|EVENING_PEAK": {
+    "median_speed_kmh": 21.917,
+    "mean_speed_kmh": 21.197,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 325.206,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|3|EVENING_PEAK": {
+    "median_speed_kmh": 20.984,
+    "mean_speed_kmh": 20.546,
+    "median_travel_time_sec": 550.0,
+    "std_travel_time_sec": 500.827,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|4|EVENING_PEAK": {
+    "median_speed_kmh": 22.271,
+    "mean_speed_kmh": 22.436,
+    "median_travel_time_sec": 550.0,
+    "std_travel_time_sec": 347.531,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|0|MORNING_PEAK": {
+    "median_speed_kmh": 27.22,
+    "mean_speed_kmh": 25.611,
+    "median_travel_time_sec": 450.0,
+    "std_travel_time_sec": 473.335,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|1|MORNING_PEAK": {
+    "median_speed_kmh": 24.044,
+    "mean_speed_kmh": 24.414,
+    "median_travel_time_sec": 480.0,
+    "std_travel_time_sec": 352.454,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|2|MORNING_PEAK": {
+    "median_speed_kmh": 28.411,
+    "mean_speed_kmh": 26.496,
+    "median_travel_time_sec": 270.0,
+    "std_travel_time_sec": 355.233,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|3|MORNING_PEAK": {
+    "median_speed_kmh": 21.636,
+    "mean_speed_kmh": 22.659,
+    "median_travel_time_sec": 210.0,
+    "std_travel_time_sec": 234.853,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|4|MORNING_PEAK": {
+    "median_speed_kmh": 23.081,
+    "mean_speed_kmh": 24.132,
+    "median_travel_time_sec": 340.0,
+    "std_travel_time_sec": 232.292,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|0|EVENING_PEAK": {
+    "median_speed_kmh": 23.174,
+    "mean_speed_kmh": 21.962,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 255.506,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|1|EVENING_PEAK": {
+    "median_speed_kmh": 21.505,
+    "mean_speed_kmh": 23.195,
+    "median_travel_time_sec": 130.0,
+    "std_travel_time_sec": 79.254,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|2|EVENING_PEAK": {
+    "median_speed_kmh": 23.995,
+    "mean_speed_kmh": 24.403,
+    "median_travel_time_sec": 320.0,
+    "std_travel_time_sec": 242.114,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|3|EVENING_PEAK": {
+    "median_speed_kmh": 23.313,
+    "mean_speed_kmh": 22.307,
+    "median_travel_time_sec": 800.0,
+    "std_travel_time_sec": 938.322,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|4|EVENING_PEAK": {
+    "median_speed_kmh": 24.909,
+    "mean_speed_kmh": 24.111,
+    "median_travel_time_sec": 320.0,
+    "std_travel_time_sec": 247.465,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|0|MORNING_PEAK": {
+    "median_speed_kmh": 26.57,
+    "mean_speed_kmh": 25.216,
+    "median_travel_time_sec": 300.0,
+    "std_travel_time_sec": 212.627,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|1|MORNING_PEAK": {
+    "median_speed_kmh": 21.942,
+    "mean_speed_kmh": 21.133,
+    "median_travel_time_sec": 850.0,
+    "std_travel_time_sec": 1010.33,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|2|MORNING_PEAK": {
+    "median_speed_kmh": 21.938,
+    "mean_speed_kmh": 22.561,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 188.158,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|3|MORNING_PEAK": {
+    "median_speed_kmh": 23.297,
+    "mean_speed_kmh": 19.893,
+    "median_travel_time_sec": 120.0,
+    "std_travel_time_sec": 140.165,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|4|MORNING_PEAK": {
+    "median_speed_kmh": 23.174,
+    "mean_speed_kmh": 22.116,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 292.778,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|0|ALL": {
+    "median_speed_kmh": 22.198,
+    "mean_speed_kmh": 21.009,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 497.455,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|1|ALL": {
+    "median_speed_kmh": 19.973,
+    "mean_speed_kmh": 19.527,
+    "median_travel_time_sec": 360.0,
+    "std_travel_time_sec": 358.764,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|2|ALL": {
+    "median_speed_kmh": 22.062,
+    "mean_speed_kmh": 20.793,
+    "median_travel_time_sec": 400.0,
+    "std_travel_time_sec": 336.375,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|3|ALL": {
+    "median_speed_kmh": 21.396,
+    "mean_speed_kmh": 20.618,
+    "median_travel_time_sec": 440.0,
+    "std_travel_time_sec": 490.64,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|4|ALL": {
+    "median_speed_kmh": 16.579,
+    "mean_speed_kmh": 19.654,
+    "median_travel_time_sec": 600.0,
+    "std_travel_time_sec": 511.301,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|0|ALL": {
+    "median_speed_kmh": 21.165,
+    "mean_speed_kmh": 20.572,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 443.959,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|1|ALL": {
+    "median_speed_kmh": 20.466,
+    "mean_speed_kmh": 20.239,
+    "median_travel_time_sec": 460.0,
+    "std_travel_time_sec": 472.049,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|2|ALL": {
+    "median_speed_kmh": 22.062,
+    "mean_speed_kmh": 21.12,
+    "median_travel_time_sec": 400.0,
+    "std_travel_time_sec": 452.486,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|3|ALL": {
+    "median_speed_kmh": 20.544,
+    "mean_speed_kmh": 19.326,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 342.382,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-01|MORNING|4|ALL": {
+    "median_speed_kmh": 21.682,
+    "mean_speed_kmh": 21.198,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 322.719,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|0|ALL": {
+    "median_speed_kmh": 23.639,
+    "mean_speed_kmh": 23.524,
+    "median_travel_time_sec": 440.0,
+    "std_travel_time_sec": 403.521,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|1|ALL": {
+    "median_speed_kmh": 22.965,
+    "mean_speed_kmh": 23.889,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 256.357,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|2|ALL": {
+    "median_speed_kmh": 22.822,
+    "mean_speed_kmh": 24.368,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 245.048,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|3|ALL": {
+    "median_speed_kmh": 27.617,
+    "mean_speed_kmh": 25.568,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 284.38,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-02|EVENING|4|ALL": {
+    "median_speed_kmh": 21.799,
+    "mean_speed_kmh": 21.548,
+    "median_travel_time_sec": 660.0,
+    "std_travel_time_sec": 705.875,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|0|ALL": {
+    "median_speed_kmh": 22.837,
+    "mean_speed_kmh": 22.639,
+    "median_travel_time_sec": 630.0,
+    "std_travel_time_sec": 535.111,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|1|ALL": {
+    "median_speed_kmh": 23.014,
+    "mean_speed_kmh": 22.961,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 382.371,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|2|ALL": {
+    "median_speed_kmh": 22.822,
+    "mean_speed_kmh": 23.038,
+    "median_travel_time_sec": 470.0,
+    "std_travel_time_sec": 429.214,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|3|ALL": {
+    "median_speed_kmh": 18.287,
+    "mean_speed_kmh": 20.381,
+    "median_travel_time_sec": 540.0,
+    "std_travel_time_sec": 290.99,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-02|MORNING|4|ALL": {
+    "median_speed_kmh": 21.669,
+    "mean_speed_kmh": 21.407,
+    "median_travel_time_sec": 480.0,
+    "std_travel_time_sec": 400.607,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|0|ALL": {
+    "median_speed_kmh": 22.895,
+    "mean_speed_kmh": 21.646,
+    "median_travel_time_sec": 360.0,
+    "std_travel_time_sec": 368.389,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|1|ALL": {
+    "median_speed_kmh": 18.619,
+    "mean_speed_kmh": 20.374,
+    "median_travel_time_sec": 330.0,
+    "std_travel_time_sec": 240.016,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|2|ALL": {
+    "median_speed_kmh": 22.503,
+    "mean_speed_kmh": 21.757,
+    "median_travel_time_sec": 260.0,
+    "std_travel_time_sec": 192.88,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|3|ALL": {
+    "median_speed_kmh": 21.125,
+    "mean_speed_kmh": 21.011,
+    "median_travel_time_sec": 330.0,
+    "std_travel_time_sec": 252.909,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-03|EVENING|4|ALL": {
+    "median_speed_kmh": 21.469,
+    "mean_speed_kmh": 22.17,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 366.325,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|0|ALL": {
+    "median_speed_kmh": 20.904,
+    "mean_speed_kmh": 20.207,
+    "median_travel_time_sec": 380.0,
+    "std_travel_time_sec": 379.112,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|1|ALL": {
+    "median_speed_kmh": 18.842,
+    "mean_speed_kmh": 18.906,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 216.287,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|2|ALL": {
+    "median_speed_kmh": 21.67,
+    "mean_speed_kmh": 20.98,
+    "median_travel_time_sec": 270.0,
+    "std_travel_time_sec": 239.976,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|3|ALL": {
+    "median_speed_kmh": 23.632,
+    "mean_speed_kmh": 20.816,
+    "median_travel_time_sec": 260.0,
+    "std_travel_time_sec": 200.539,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-03|MORNING|4|ALL": {
+    "median_speed_kmh": 17.918,
+    "mean_speed_kmh": 19.056,
+    "median_travel_time_sec": 460.0,
+    "std_travel_time_sec": 374.344,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|0|ALL": {
+    "median_speed_kmh": 18.25,
+    "mean_speed_kmh": 18.81,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 360.651,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|1|ALL": {
+    "median_speed_kmh": 21.636,
+    "mean_speed_kmh": 21.297,
+    "median_travel_time_sec": 210.0,
+    "std_travel_time_sec": 175.988,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|2|ALL": {
+    "median_speed_kmh": 21.917,
+    "mean_speed_kmh": 21.197,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 325.206,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|3|ALL": {
+    "median_speed_kmh": 20.984,
+    "mean_speed_kmh": 20.546,
+    "median_travel_time_sec": 550.0,
+    "std_travel_time_sec": 500.827,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|EVENING|4|ALL": {
+    "median_speed_kmh": 22.271,
+    "mean_speed_kmh": 22.436,
+    "median_travel_time_sec": 550.0,
+    "std_travel_time_sec": 347.531,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|0|ALL": {
+    "median_speed_kmh": 27.22,
+    "mean_speed_kmh": 25.611,
+    "median_travel_time_sec": 450.0,
+    "std_travel_time_sec": 473.335,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|1|ALL": {
+    "median_speed_kmh": 24.044,
+    "mean_speed_kmh": 24.414,
+    "median_travel_time_sec": 480.0,
+    "std_travel_time_sec": 352.454,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|2|ALL": {
+    "median_speed_kmh": 28.411,
+    "mean_speed_kmh": 26.496,
+    "median_travel_time_sec": 270.0,
+    "std_travel_time_sec": 355.233,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|3|ALL": {
+    "median_speed_kmh": 21.636,
+    "mean_speed_kmh": 22.659,
+    "median_travel_time_sec": 210.0,
+    "std_travel_time_sec": 234.853,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-04|MORNING|4|ALL": {
+    "median_speed_kmh": 23.081,
+    "mean_speed_kmh": 24.132,
+    "median_travel_time_sec": 340.0,
+    "std_travel_time_sec": 232.292,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|0|ALL": {
+    "median_speed_kmh": 23.174,
+    "mean_speed_kmh": 21.962,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 255.506,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|1|ALL": {
+    "median_speed_kmh": 21.505,
+    "mean_speed_kmh": 23.195,
+    "median_travel_time_sec": 130.0,
+    "std_travel_time_sec": 79.254,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|2|ALL": {
+    "median_speed_kmh": 23.995,
+    "mean_speed_kmh": 24.403,
+    "median_travel_time_sec": 320.0,
+    "std_travel_time_sec": 242.114,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|3|ALL": {
+    "median_speed_kmh": 23.313,
+    "mean_speed_kmh": 22.307,
+    "median_travel_time_sec": 800.0,
+    "std_travel_time_sec": 938.322,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|EVENING|4|ALL": {
+    "median_speed_kmh": 24.909,
+    "mean_speed_kmh": 24.111,
+    "median_travel_time_sec": 320.0,
+    "std_travel_time_sec": 247.465,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|0|ALL": {
+    "median_speed_kmh": 26.57,
+    "mean_speed_kmh": 25.216,
+    "median_travel_time_sec": 300.0,
+    "std_travel_time_sec": 212.627,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|1|ALL": {
+    "median_speed_kmh": 21.942,
+    "mean_speed_kmh": 21.133,
+    "median_travel_time_sec": 850.0,
+    "std_travel_time_sec": 1010.33,
+    "median_dwell_sec": 70.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|2|ALL": {
+    "median_speed_kmh": 21.938,
+    "mean_speed_kmh": 22.561,
+    "median_travel_time_sec": 350.0,
+    "std_travel_time_sec": 188.158,
+    "median_dwell_sec": 80.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|3|ALL": {
+    "median_speed_kmh": 23.297,
+    "mean_speed_kmh": 19.893,
+    "median_travel_time_sec": 120.0,
+    "std_travel_time_sec": 140.165,
+    "median_dwell_sec": 90.0,
+    "sample_count": 35
+  },
+  "RT-05|MORNING|4|ALL": {
+    "median_speed_kmh": 23.174,
+    "mean_speed_kmh": 22.116,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 292.778,
+    "median_dwell_sec": 0.0,
+    "sample_count": 35
+  },
+  "RT-01|EVENING|-1|ALL": {
+    "median_speed_kmh": 21.396,
+    "mean_speed_kmh": 20.32,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 450.535,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-01|MORNING|-1|ALL": {
+    "median_speed_kmh": 21.189,
+    "mean_speed_kmh": 20.491,
+    "median_travel_time_sec": 420.0,
+    "std_travel_time_sec": 415.875,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-02|EVENING|-1|ALL": {
+    "median_speed_kmh": 22.965,
+    "mean_speed_kmh": 23.779,
+    "median_travel_time_sec": 450.0,
+    "std_travel_time_sec": 449.922,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-02|MORNING|-1|ALL": {
+    "median_speed_kmh": 22.134,
+    "mean_speed_kmh": 22.085,
+    "median_travel_time_sec": 510.0,
+    "std_travel_time_sec": 424.397,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-03|EVENING|-1|ALL": {
+    "median_speed_kmh": 21.125,
+    "mean_speed_kmh": 21.392,
+    "median_travel_time_sec": 340.0,
+    "std_travel_time_sec": 298.82,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-03|MORNING|-1|ALL": {
+    "median_speed_kmh": 20.368,
+    "mean_speed_kmh": 19.993,
+    "median_travel_time_sec": 340.0,
+    "std_travel_time_sec": 306.274,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-04|EVENING|-1|ALL": {
+    "median_speed_kmh": 21.308,
+    "mean_speed_kmh": 20.857,
+    "median_travel_time_sec": 430.0,
+    "std_travel_time_sec": 393.055,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-04|MORNING|-1|ALL": {
+    "median_speed_kmh": 24.017,
+    "mean_speed_kmh": 24.662,
+    "median_travel_time_sec": 360.0,
+    "std_travel_time_sec": 363.996,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-05|EVENING|-1|ALL": {
+    "median_speed_kmh": 23.313,
+    "mean_speed_kmh": 23.196,
+    "median_travel_time_sec": 340.0,
+    "std_travel_time_sec": 576.148,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "RT-05|MORNING|-1|ALL": {
+    "median_speed_kmh": 23.268,
+    "mean_speed_kmh": 22.184,
+    "median_travel_time_sec": 370.0,
+    "std_travel_time_sec": 637.373,
+    "median_dwell_sec": 70.0,
+    "sample_count": 175
+  },
+  "GLOBAL|ALL|-1|ALL": {
+    "median_speed_kmh": 22.194,
+    "mean_speed_kmh": 21.896,
+    "median_travel_time_sec": 400.0,
+    "std_travel_time_sec": 449.092,
+    "median_dwell_sec": 70.0,
+    "sample_count": 1750
+  }
+}

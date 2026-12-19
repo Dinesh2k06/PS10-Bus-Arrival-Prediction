@@ -2,7 +2,7 @@
 
 An integrated web application providing school bus live tracking, stop-specific arrival predictions, delay notifications, and historical segment-speed ETA fallback during GPS connectivity failures using synthetic data and simulated GPS sources.
 
-> **Current Status:** Phase III – Core Development · **Day 3 (GPS Simulation & Live Tracking)**
+> **Current Status:** Phase III – Core Development · **Day 4 (Historical Dataset & LightGBM ETA Model)**
 
 ## Project Overview
 
@@ -94,6 +94,14 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Frontend:** Added `/admin/simulator` console and Leaflet/OpenStreetMap live tracking map (`LiveBusMap.tsx`) on `/parent`.
 - **Tests:** `22/22` backend `pytest` tests passed against isolated `ps10_bus_portal_test`; frontend `tsc --noEmit`, `npm run lint`, and `npm run build` passed.
 
+## Day 4 Additions & Verification Summary
+
+- **500-Trip Historical Dataset:** Generated `500` synthetic trips (`147,034` raw GPS records; `141,649` accepted, `2,769` duplicates, `2,616` quarantined, `7,170` valid late) across `5` buses and `50` weekdays.
+- **Leakage-Safe Split & Features:** Chronological `350 / 75 / 75` trip split (`394,362` rows, `14` features) using train-only/expanding segment statistics and shared `backend/app/ml/` contract.
+- **Model Training & Evaluation:** Trained `LGBMRegressor` (`v1.0.0-day4`, `31.78s`, best iter `283`). Held-out test MAE improved by **`44.76%`** (`10.1341 min` baseline → `5.5977 min` LightGBM).
+- **Database Schema:** Added `segment_statistics` and `model_versions` via Alembic (`a3b4c5d6e7f8`).
+- **ML Pipeline Command:** `.\backend\.venv\Scripts\python.exe -m ml_training.run_pipeline`
+
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) — System architecture, layout, and roadmap
@@ -104,3 +112,8 @@ An integrated web application providing school bus live tracking, stop-specific 
 - [docs/gps_simulator.md](docs/gps_simulator.md) — Simulation engine, traffic, dwell, and disconnect/reconnect
 - [docs/gps_validation.md](docs/gps_validation.md) — Ingestion auth, thresholds, and duplicate/late handling
 - [docs/realtime_tracking.md](docs/realtime_tracking.md) — Redis cache, freshness, SSE, and Leaflet map
+- [docs/ml_pipeline.md](docs/ml_pipeline.md) — Offline ML pipeline & reproduction commands
+- [docs/dataset_dictionary.md](docs/dataset_dictionary.md) — Raw and processed CSV schemas
+- [docs/feature_engineering.md](docs/feature_engineering.md) — 14-feature contract & leakage prevention
+- [docs/model_evaluation.md](docs/model_evaluation.md) — Baseline vs. LightGBM test metrics & charts
+- [docs/gps_outage_prediction.md](docs/gps_outage_prediction.md) — Outage fallback & empirical uncertainty ranges

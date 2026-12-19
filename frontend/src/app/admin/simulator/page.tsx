@@ -1,0 +1,573 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  apiFetch,
+  type GpsIngestResult,
+  type GpsRecordItem,
+  type GpsTestCaseType,
+  type SimBusOverview,
+  type TrafficCondition,
+  type UserProfile,
+} from "@/lib/api-client";
+
+export default function AdminSimulatorPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
+  const [selectedScheduleByBus, setSelectedScheduleByBus] = useState<
+    Record<string, string>
+  >({});
+  const [speedInput, setSpeedInput] = useState<number>(35);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const meQuery = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: () => apiFetch<UserProfile>("/api/v1/auth/me"),
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (meQuery.isError) {
+      router.replace("/login");
+    } else if (meQuery.data && meQuery.data.role !== "ADMIN") {
+      router.replace("/parent");
+    }
+  }, [meQuery.isError, meQuery.data, router]);
+
+  const isAdmin = meQuery.data?.role === "ADMIN";
+
+  const busesQuery = useQuery({
+    queryKey: ["admin", "simulator", "buses"],
+    queryFn: () => apiFetch<SimBusOverview[]>("/api/v1/admin/simulator/buses"),
+    enabled: isAdmin,
+    refetchInterval: 4000,
+  });
+
+  const buses = busesQuery.data ?? [];
+  const activeBus =
+    buses.find((b) => b.bus_id === selectedBusId) ?? buses[0] ?? null;
+
+  useEffect(() => {
+    if (buses.length > 0 && !selectedBusId) {
+      setSelectedBusId(buses[0].bus_id);
+    }
+  }, [buses, selectedBusId]);
+
+  const historyQuery = useQuery({
+    queryKey: ["admin", "simulator", "history", activeBus?.active_trip_id],
+    queryFn: () =>
+      apiFetch<GpsRecordItem[]>(
+        `/api/v1/admin/simulator/trips/${activeBus?.active_trip_id}/gps-history?limit=20`
+      ),
+    enabled: isAdmin && Boolean(activeBus?.active_trip_id),
+    refetchInterval: 4000,
+  });
+
+  const refreshAll = () => {
+    void queryClient.invalidateQueries({ queryKey: ["admin", "simulator"] });
+  };
+
+  const startTripMutation = useMutation({
+    mutationFn: (scheduleId: string) =>
+      apiFetch("/api/v1/admin/simulator/trips/start", {
+        method: "POST",
+        body: JSON.stringify({ schedule_id: scheduleId }),
+      }),
+    onSuccess: () => {
+      setFeedback("Simulated trip started.");
+      refreshAll();
+    },
+    onError: (e: Error) => setFeedback(e.message),
+  });
+
+  const stepMutation = useMutation({
+    mutationFn: (busId: string) =>
+      apiFetch(`/api/v1/admin/simulator/buses/${busId}/step`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      setFeedback("Advanced bus by 10 seconds.");
+      refreshAll();
+    },
+    onError: (e: Error) => setFeedback(e.message),
+  });
+
+  const controlsMutation = useMutation({
+    mutationFn: (vars: {
+      busId: string;
+      body: {
+        paused?: boolean;
+        target_speed_kmh?: number;
+        traffic?: TrafficCondition;
+        gps_connected?: boolean;
+      };
+    }) =>
+      apiFetch(`/api/v1/admin/simulator/buses/${vars.busId}/controls`, {
+        method: "PATCH",
+        body: JSON.stringify(vars.body),
+      }),
+    onSuccess: () => {
+      setFeedback("Simulator controls updated.");
+      refreshAll();
+    },
+    onError: (e: Error) => setFeedback(e.message),
+  });
+
+  const injectMutation = useMutation({
+    mutationFn: (vars: { busId: string; testCase: GpsTestCaseType }) =>
+      apiFetch<GpsIngestResult>(
+        `/api/v1/admin/simulator/buses/${vars.busId}/inject-test`,
+        {
+          method: "POST",
+          body: JSON.stringify({ test_case: vars.testCase }),
+        }
+      ),
+    onSuccess: (res) => {
+      setFeedback(
+        `Test injection result: ${res.status}${res.rejection_reason ? ` (${res.rejection_reason})` : ""}`
+      );
+      refreshAll();
+    },
+    onError: (e: Error) => setFeedback(`Test injection error: ${e.message}`),
+  });
+
+  const tripActionMutation = useMutation({
+    mutationFn: (vars: { tripId: string; action: "complete" | "cancel" }) =>
+      apiFetch(
+        `/api/v1/admin/simulator/trips/${vars.tripId}/${vars.action}`,
+        { method: "POST" }
+      ),
+    onSuccess: (_, vars) => {
+      setFeedback(`Trip ${vars.action}d.`);
+      refreshAll();
+    },
+    onError: (e: Error) => setFeedback(e.message),
+  });
+
+  if (meQuery.isLoading || !meQuery.data || !isAdmin) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-700">
+        <p className="text-sm font-medium">Verifying admin session...</p>
+      </main>
+    );
+  }
+
+  const selectedScheduleId =
+    (activeBus && selectedScheduleByBus[activeBus.bus_id]) ||
+    activeBus?.schedules[0]?.id ||
+    "";
+
+  return (
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="mx-auto max-w-6xl px-6 py-8">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              Admin Portal · Day 3 GPS Simulator
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">
+              Interactive 5-Bus GPS Simulator
+            </h1>
+            <p className="text-sm text-slate-600">
+              Synthetic Coimbatore corridors · 10-second live ticks · Controlled
+              failure &amp; validation testing
+            </p>
+          </div>
+          <Link
+            href="/admin"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            &larr; Back to Admin Overview
+          </Link>
+        </header>
+
+        {feedback && (
+          <div className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm">
+            {feedback}
+          </div>
+        )}
+
+        <section className="mb-6 grid gap-3 sm:grid-cols-5">
+          {buses.map((bus) => {
+            const isSelected = activeBus?.bus_id === bus.bus_id;
+            const badge = !bus.active_trip_id
+              ? "IDLE"
+              : !bus.sim_state?.gps_connected
+                ? "GPS OFF"
+                : bus.sim_state?.paused
+                  ? "PAUSED"
+                  : "ACTIVE";
+
+            return (
+              <button
+                key={bus.bus_id}
+                type="button"
+                onClick={() => setSelectedBusId(bus.bus_id)}
+                className={`rounded-xl border p-4 text-left transition ${
+                  isSelected
+                    ? "border-slate-900 bg-slate-900 text-white"
+                    : "border-slate-200 bg-white text-slate-900 hover:border-slate-400"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">{bus.bus_code}</span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                      isSelected
+                        ? "bg-slate-700 text-slate-100"
+                        : "bg-slate-100 text-slate-700"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                </div>
+                <p
+                  className={`mt-1 text-xs ${
+                    isSelected ? "text-slate-300" : "text-slate-500"
+                  }`}
+                >
+                  {bus.registration_no}
+                </p>
+              </button>
+            );
+          })}
+        </section>
+
+        {activeBus && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-lg font-semibold">
+                {activeBus.bus_code} Controls
+              </h2>
+
+              {!activeBus.active_trip_id ? (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 uppercase">
+                      Select Route &amp; Schedule
+                    </label>
+                    <select
+                      value={selectedScheduleId}
+                      onChange={(e) =>
+                        setSelectedScheduleByBus((prev) => ({
+                          ...prev,
+                          [activeBus.bus_id]: e.target.value,
+                        }))
+                      }
+                      className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    >
+                      {activeBus.schedules.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.schedule_code} · {s.shift} · {s.route_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!selectedScheduleId || startTripMutation.isPending}
+                    onClick={() => startTripMutation.mutate(selectedScheduleId)}
+                    className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {startTripMutation.isPending
+                      ? "Starting..."
+                      : "Start Simulated Trip"}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => stepMutation.mutate(activeBus.bus_id)}
+                      className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                    >
+                      Step +10s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        controlsMutation.mutate({
+                          busId: activeBus.bus_id,
+                          body: { paused: !activeBus.sim_state?.paused },
+                        })
+                      }
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50"
+                    >
+                      {activeBus.sim_state?.paused
+                        ? "Resume Movement"
+                        : "Pause Movement"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        controlsMutation.mutate({
+                          busId: activeBus.bus_id,
+                          body: {
+                            gps_connected: !activeBus.sim_state?.gps_connected,
+                          },
+                        })
+                      }
+                      className={`rounded-lg px-3 py-2 text-xs font-medium text-white ${
+                        activeBus.sim_state?.gps_connected
+                          ? "bg-amber-600 hover:bg-amber-700"
+                          : "bg-emerald-600 hover:bg-emerald-700"
+                      }`}
+                    >
+                      {activeBus.sim_state?.gps_connected
+                        ? "Disconnect GPS"
+                        : `Reconnect GPS (${activeBus.sim_state?.buffered_count ?? 0} buffered)`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        tripActionMutation.mutate({
+                          tripId: activeBus.active_trip_id!,
+                          action: "complete",
+                        })
+                      }
+                      className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                    >
+                      Complete Trip
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        tripActionMutation.mutate({
+                          tripId: activeBus.active_trip_id!,
+                          action: "cancel",
+                        })
+                      }
+                      className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      Cancel Trip
+                    </button>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600">
+                        Synthetic Traffic Condition
+                      </label>
+                      <div className="mt-1 flex gap-2">
+                        {(["NORMAL", "MODERATE", "HEAVY"] as TrafficCondition[]).map(
+                          (t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() =>
+                                controlsMutation.mutate({
+                                  busId: activeBus.bus_id,
+                                  body: { traffic: t },
+                                })
+                              }
+                              className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                                activeBus.sim_state?.traffic === t
+                                  ? "bg-slate-900 text-white"
+                                  : "border border-slate-300 text-slate-700"
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600">
+                        Target Speed (km/h)
+                      </label>
+                      <div className="mt-1 flex gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={110}
+                          value={speedInput}
+                          onChange={(e) =>
+                            setSpeedInput(Number(e.target.value))
+                          }
+                          className="w-24 rounded-md border border-slate-300 px-2 py-1 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            controlsMutation.mutate({
+                              busId: activeBus.bus_id,
+                              body: { target_speed_kmh: speedInput },
+                            })
+                          }
+                          className="rounded-md bg-slate-800 px-3 py-1 text-xs font-medium text-white"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-slate-600">
+                      Controlled Synthetic GPS Test Injection
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          ["INVALID_COORDS", "Invalid Coords"],
+                          ["IMPLAUSIBLE_JUMP", "Implausible Jump"],
+                          ["DELAYED_LATE", "Delayed/Late"],
+                          ["DUPLICATE", "Duplicate"],
+                          ["CONFLICTING_DUPLICATE", "Conflicting Dup"],
+                        ] as [GpsTestCaseType, string][]
+                      ).map(([code, label]) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() =>
+                            injectMutation.mutate({
+                              busId: activeBus.bus_id,
+                              testCase: code,
+                            })
+                          }
+                          className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="mb-4 text-lg font-semibold">
+                Simulated vs. Latest Verified Location
+              </h2>
+              {!activeBus.active_trip_id ? (
+                <p className="text-sm text-slate-500">
+                  Start a trip for {activeBus.bus_code} to inspect live
+                  telemetry.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                    <p className="font-semibold text-slate-800 uppercase">
+                      Simulated Internal State
+                    </p>
+                    <p className="mt-2">
+                      Coords: {activeBus.sim_state?.latitude.toFixed(5)},{" "}
+                      {activeBus.sim_state?.longitude.toFixed(5)}
+                    </p>
+                    <p>
+                      Speed: {activeBus.sim_state?.speed_kmh.toFixed(1)} km/h
+                    </p>
+                    <p>Next Seq: #{activeBus.sim_state?.sequence_number}</p>
+                    <p>
+                      GPS Connected:{" "}
+                      {activeBus.sim_state?.gps_connected ? "Yes" : "No (Buffering)"}
+                    </p>
+                    <p>
+                      Buffered: {activeBus.sim_state?.buffered_count ?? 0}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                    <p className="font-semibold text-slate-800 uppercase">
+                      Latest Verified GPS (Parent View)
+                    </p>
+                    {activeBus.latest_verified_gps ? (
+                      <>
+                        <p className="mt-2">
+                          Coords:{" "}
+                          {activeBus.latest_verified_gps.latitude.toFixed(5)},{" "}
+                          {activeBus.latest_verified_gps.longitude.toFixed(5)}
+                        </p>
+                        <p>
+                          Speed:{" "}
+                          {activeBus.latest_verified_gps.speed_kmh.toFixed(1)}{" "}
+                          km/h
+                        </p>
+                        <p>
+                          Seq: #{activeBus.latest_verified_gps.sequence_number}
+                        </p>
+                        <p>
+                          Freshness: {activeBus.latest_verified_gps.freshness}
+                        </p>
+                        <p>
+                          Obs Time:{" "}
+                          {new Date(
+                            activeBus.latest_verified_gps.recorded_at
+                          ).toLocaleTimeString()}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="mt-2 text-slate-500">
+                        No verified GPS accepted yet.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {activeBus?.active_trip_id && (
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-lg font-semibold">
+              Recent GPS History &amp; Validation Outcomes
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 text-slate-500 uppercase">
+                  <tr>
+                    <th className="py-2">Seq</th>
+                    <th className="py-2">Status</th>
+                    <th className="py-2">Lat / Lon</th>
+                    <th className="py-2">Speed</th>
+                    <th className="py-2">Observed</th>
+                    <th className="py-2">Reason</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(historyQuery.data ?? []).map((row) => (
+                    <tr key={row.id}>
+                      <td className="py-2 font-medium">
+                        #{row.sequence_number}
+                      </td>
+                      <td className="py-2">
+                        <span
+                          className={`rounded px-2 py-0.5 font-semibold ${
+                            row.validation_status === "ACCEPTED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-rose-100 text-rose-800"
+                          }`}
+                        >
+                          {row.validation_status}
+                        </span>
+                      </td>
+                      <td className="py-2">
+                        {row.latitude.toFixed(5)}, {row.longitude.toFixed(5)}
+                      </td>
+                      <td className="py-2">{row.speed_kmh.toFixed(1)} km/h</td>
+                      <td className="py-2">
+                        {new Date(row.recorded_at).toLocaleTimeString()}
+                      </td>
+                      <td className="py-2 text-slate-500">
+                        {row.rejection_reason ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

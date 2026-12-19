@@ -58,6 +58,16 @@ class Settings(BaseSettings):
     SEED_ADMIN_PASSWORD: str = ""
     SEED_PARENT_PASSWORD: str = ""
 
+    # GPS Validation & Freshness Thresholds (Day 3)
+    GPS_MAX_SPEED_KMH: float = 110.0
+    GPS_MAX_JUMP_SPEED_KMH: float = 140.0
+    GPS_FUTURE_TOLERANCE_SECONDS: int = 30
+    GPS_FRESHNESS_LIVE_SECONDS: int = 30
+    GPS_FRESHNESS_STALE_SECONDS: int = 120
+    GPS_FRESHNESS_OUTAGE_SECONDS: int = 600
+    GPS_SIMULATION_INTERVAL_SECONDS: float = 10.0
+    GPS_DEFAULT_DWELL_SECONDS: float = 20.0
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: Any) -> list[str]:

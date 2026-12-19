@@ -13,6 +13,15 @@ export type ParentAssignmentItem = components["schemas"]["ParentAssignmentOut"];
 export type ActiveTripItem = components["schemas"]["ActiveTripOut"];
 export type DeletionRequestItem = components["schemas"]["DeletionRequestOut"];
 export type DeletionRequestCreate = components["schemas"]["DeletionRequestCreate"];
+export type SimBusOverview = components["schemas"]["SimBusOverviewOut"];
+export type SimInternalState = components["schemas"]["SimInternalStateOut"];
+export type LatestGpsSnapshot = components["schemas"]["LatestGpsSnapshot"];
+export type GpsRecordItem = components["schemas"]["GpsRecordOut"];
+export type GpsIngestResult = components["schemas"]["GpsIngestResponse"];
+export type ParentTripContext = components["schemas"]["ParentTripContextOut"];
+export type GpsFreshness = components["schemas"]["GpsFreshness"];
+export type TrafficCondition = components["schemas"]["TrafficCondition"];
+export type GpsTestCaseType = components["schemas"]["GpsTestCaseType"];
 
 export function getApiBaseUrl(): string {
   const configured =

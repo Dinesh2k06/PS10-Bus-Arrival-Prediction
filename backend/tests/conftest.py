@@ -71,5 +71,6 @@ def client(test_engine, seeded_test_db) -> Generator[TestClient, None, None]:
 
 @pytest.fixture(autouse=True)
 def reset_env_secrets(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "ENVIRONMENT", "test")
     if not settings.JWT_SECRET_KEY:
         monkeypatch.setattr(settings, "JWT_SECRET_KEY", "test_jwt_secret_key_for_pytest_123456")

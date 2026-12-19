@@ -1,21 +1,51 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   apiFetch,
+  getApiBaseUrl,
   type ActiveTripItem,
   type DeletionRequestItem,
+  type GpsFreshness,
+  type LatestGpsSnapshot,
   type ParentAssignmentItem,
   type ParentChildItem,
+  type ParentTripContext,
   type UserProfile,
 } from "@/lib/api-client";
+
+const LiveBusMap = dynamic(() => import("@/components/LiveBusMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-80 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-500">
+      Loading live map...
+    </div>
+  ),
+});
+
+function freshnessStyle(freshness: GpsFreshness | undefined): string {
+  switch (freshness) {
+    case "LIVE":
+      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+    case "STALE":
+      return "bg-amber-100 text-amber-800 border-amber-200";
+    case "EXTENDED_OUTAGE":
+    case "UNAVAILABLE":
+    default:
+      return "bg-rose-100 text-rose-800 border-rose-200";
+  }
+}
 
 export default function ParentPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+  const [liveGps, setLiveGps] = useState<LatestGpsSnapshot | null>(null);
+  const [sseStatus, setSseStatus] = useState<string>("Idle");
   const [deletionReason, setDeletionReason] = useState("");
   const [deletionNotice, setDeletionNotice] = useState<string | null>(null);
 
@@ -52,6 +82,7 @@ export default function ParentPage() {
     queryKey: ["parent", "active-trips"],
     queryFn: () => apiFetch<ActiveTripItem[]>("/api/v1/parent/trips/active"),
     enabled: isParent,
+    refetchInterval: 10000,
   });
 
   const deletionQuery = useQuery({
@@ -60,6 +91,118 @@ export default function ParentPage() {
       apiFetch<DeletionRequestItem[]>("/api/v1/parent/deletion-requests"),
     enabled: isParent,
   });
+
+  const children = childrenQuery.data ?? [];
+  useEffect(() => {
+    if (children.length > 0 && !selectedChildId) {
+      setSelectedChildId(children[0].id);
+    }
+  }, [children, selectedChildId]);
+
+  const childAssignments = (assignmentsQuery.data ?? []).filter(
+    (a) => !selectedChildId || a.student_id === selectedChildId
+  );
+  const childScheduleIds = new Set(childAssignments.map((a) => a.schedule_id));
+  const activeTripForChild =
+    (activeTripsQuery.data ?? []).find((t) =>
+      childScheduleIds.has(t.schedule_id)
+    ) ?? null;
+
+  const tripContextQuery = useQuery({
+    queryKey: ["parent", "trip-context", activeTripForChild?.id],
+    queryFn: () =>
+      apiFetch<ParentTripContext>(
+        `/api/v1/parent/trips/${activeTripForChild?.id}/context`
+      ),
+    enabled: isParent && Boolean(activeTripForChild?.id),
+  });
+
+  useEffect(() => {
+    if (tripContextQuery.data?.latest_gps) {
+      setLiveGps(tripContextQuery.data.latest_gps);
+    } else {
+      setLiveGps(null);
+    }
+  }, [tripContextQuery.data]);
+
+  // SSE subscription for authorised active trip
+  useEffect(() => {
+    const tripId = activeTripForChild?.id;
+    if (!isParent || !tripId) {
+      setSseStatus("Idle");
+      return;
+    }
+
+    setSseStatus("Connecting");
+    const url = `${getApiBaseUrl()}/api/v1/parent/trips/${tripId}/stream`;
+    const es = new EventSource(url, { withCredentials: true });
+
+    es.onopen = () => setSseStatus("Connected");
+
+    es.addEventListener("snapshot", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as {
+          latest_gps?: LatestGpsSnapshot | null;
+        };
+        if (parsed.latest_gps) {
+          setLiveGps(parsed.latest_gps);
+        }
+      } catch {
+        // ignore parse errors
+      }
+    });
+
+    es.addEventListener("gps_update", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as LatestGpsSnapshot;
+        setLiveGps(parsed);
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener("freshness_update", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as {
+          freshness: GpsFreshness;
+          age_seconds: number | null;
+        };
+        setLiveGps((prev) =>
+          prev
+            ? {
+                ...prev,
+                freshness: parsed.freshness,
+                age_seconds: parsed.age_seconds,
+              }
+            : prev
+        );
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener("trip_status", () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["parent", "active-trips"],
+      });
+    });
+
+    es.addEventListener("stream_closed", () => {
+      setSseStatus("Closed");
+      es.close();
+      void queryClient.invalidateQueries({
+        queryKey: ["parent", "active-trips"],
+      });
+    });
+
+    es.onerror = () => {
+      setSseStatus("Reconnecting");
+    };
+
+    return () => {
+      es.close();
+    };
+  }, [isParent, activeTripForChild?.id, queryClient]);
 
   const deletionMutation = useMutation({
     mutationFn: (reason: string) =>
@@ -93,16 +236,21 @@ export default function ParentPage() {
     );
   }
 
+  const tripCtx = tripContextQuery.data;
+  const assignedStop = tripCtx?.stops.find((s) => s.is_assigned_stop);
+  const currentFreshness: GpsFreshness = liveGps?.freshness ?? "UNAVAILABLE";
+  const isStaleOrOutage = currentFreshness !== "LIVE";
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-5xl px-6 py-8">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Parent Portal · Day 2 Foundation
+              Parent Portal · Day 3 Live Tracking
             </p>
             <h1 className="text-2xl font-bold text-slate-900">
-              Authorised Children &amp; Transport
+              Authorised Children &amp; Live Bus Map
             </h1>
             <p className="text-sm text-slate-600">
               Signed in as {meQuery.data.full_name} ({meQuery.data.email})
@@ -127,34 +275,36 @@ export default function ParentPage() {
         </header>
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-3 text-lg font-semibold">Active Bus Trips</h2>
-          {(activeTripsQuery.data ?? []).length === 0 ? (
-            <p className="text-sm text-slate-600">
-              No active trip is currently running for your authorised children.
-              Live GPS tracking and ETA predictions will appear in upcoming
-              phases.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {(activeTripsQuery.data ?? []).map((trip) => (
-                <li
-                  key={trip.id}
-                  className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"
-                >
-                  Active Trip {trip.id} · Service Date: {trip.service_date}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold">Authorised Children</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Authorised Children</h2>
+            {children.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {children.map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => setSelectedChildId(child.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      selectedChildId === child.id
+                        ? "bg-slate-900 text-white"
+                        : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {child.display_name} ({child.student_code})
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(childrenQuery.data ?? []).map((child) => (
+            {children.map((child) => (
               <div
                 key={child.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                className={`rounded-xl border p-4 ${
+                  selectedChildId === child.id
+                    ? "border-slate-900 bg-slate-50"
+                    : "border-slate-200 bg-white"
+                }`}
               >
                 <p className="font-semibold text-slate-900">
                   {child.display_name}
@@ -166,6 +316,85 @@ export default function ParentPage() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Live Bus Tracking</h2>
+            {activeTripForChild && (
+              <div className="flex items-center gap-2">
+                <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                  SSE: {sseStatus}
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${freshnessStyle(currentFreshness)}`}
+                >
+                  GPS: {currentFreshness}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {!activeTripForChild ? (
+            <p className="text-sm text-slate-600">
+              No active trip is currently running for the selected child.
+            </p>
+          ) : !tripCtx ? (
+            <p className="text-sm text-slate-500">
+              Loading active trip route and telemetry...
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {isStaleOrOutage && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                >
+                  <strong>GPS Signal {currentFreshness}:</strong> Displaying the
+                  last verified bus position without simulated extrapolation.
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="text-slate-500">Assigned Bus &amp; Route</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {tripCtx.bus_code} · {tripCtx.route_code}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="text-slate-500">Current Speed</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {liveGps ? `${liveGps.speed_kmh.toFixed(1)} km/h` : "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="text-slate-500">Scheduled Stop Arrival</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {assignedStop
+                      ? new Date(
+                          assignedStop.scheduled_arrival_at
+                        ).toLocaleTimeString()
+                      : "—"}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="text-slate-500">ETA Prediction</p>
+                  <p className="mt-1 font-semibold text-slate-700">
+                    {tripCtx.eta_text}
+                  </p>
+                </div>
+              </div>
+
+              <LiveBusMap context={tripCtx} latestGps={liveGps} />
+
+              <p className="text-xs text-slate-500">
+                {liveGps
+                  ? `Last verified GPS: (${liveGps.latitude.toFixed(5)}, ${liveGps.longitude.toFixed(5)}) · Seq #${liveGps.sequence_number} · Observed at ${new Date(liveGps.recorded_at).toLocaleTimeString()}`
+                  : "Waiting for first verified GPS observation..."}
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -185,7 +414,7 @@ export default function ParentPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(assignmentsQuery.data ?? []).map((item) => (
+                {childAssignments.map((item) => (
                   <tr key={item.assignment_id}>
                     <td className="py-2 font-medium">{item.student_name}</td>
                     <td className="py-2 text-slate-600">{item.shift}</td>

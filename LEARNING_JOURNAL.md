@@ -24,3 +24,9 @@
 - **Composite Foreign Keys for Multi-Tenancy:** Adding `(id, school_id)` unique constraints and composite FKs on `student_assignments` and `parent_student_links` prevents cross-school data mixing at the database level.
 - **PostgreSQL RLS with Connection Pooling:** Using `set_config('app.current_*', ..., true)` (`SET LOCAL`) binds security context strictly to the active transaction so pooled connections never leak another user's identity.
 - **RFC 2606 Test Domains:** `email-validator` rejects `.local` (reserved for mDNS), whereas `.example` (`@ps10-demo.example`) is standards-compliant for synthetic/test accounts.
+
+# Day 3 Learning Journal – GPS Simulation & Live Tracking
+
+- **Atomic Redis Cache Ordering:** Using a Redis Lua script comparing `(recorded_at_ms, sequence_number)` prevents late or out-of-order GPS packets from overwriting a newer verified bus location.
+- **Chronological Neighbor Jump Checks:** Comparing late historical observations against both `prev_rec` and `next_rec` in `gps_records` lets valid delayed packets enter history without triggering false jump quarantines.
+- **SameSite & Hostname Alignment:** Keeping `127.0.0.1` vs `localhost` aligned between the browser and FastAPI ensures `SameSite=lax` HTTP-only cookies and `EventSource(..., { withCredentials: true })` work reliably.

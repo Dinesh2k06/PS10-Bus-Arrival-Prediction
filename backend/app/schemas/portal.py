@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from pydantic import BaseModel, Field
 
 from app.models import DeletionRequestStatus, RouteDirection, ShiftType, TripStatus
+from app.schemas.gps import LatestGpsSnapshot
 
 
 class BusOut(BaseModel):
@@ -145,6 +146,36 @@ class ActiveTripOut(BaseModel):
     started_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class GeoPointOut(BaseModel):
+    latitude: float
+    longitude: float
+
+
+class TripStopContextOut(BaseModel):
+    stop_id: uuid.UUID
+    stop_code: str
+    stop_name: str
+    stop_sequence: int
+    latitude: float
+    longitude: float
+    scheduled_arrival_at: datetime
+    is_assigned_stop: bool = False
+
+
+class ParentTripContextOut(BaseModel):
+    trip_id: uuid.UUID
+    bus_id: uuid.UUID
+    bus_code: str
+    route_code: str
+    route_name: str
+    shift: ShiftType
+    status: TripStatus
+    geometry: list[GeoPointOut]
+    stops: list[TripStopContextOut]
+    latest_gps: LatestGpsSnapshot | None = None
+    eta_text: str = "Prediction not available yet."
 
 
 class DeletionRequestCreate(BaseModel):

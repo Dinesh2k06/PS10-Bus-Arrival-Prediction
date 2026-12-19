@@ -52,6 +52,6 @@ PS10-BusArrival/
 4. **Phase III – Real-Time & Portals:** Interactive GPS simulator, Celery/Beat, SSE live updates, Parent & Admin portals.
 5. **Phase IV – Verification & Load Testing:** Playwright E2E, Locust load tests (20 buses), Nginx configuration, CI/CD.
 
-## 4. Known Limitations (Day 2)
-- Automated headless browser inspection via Chrome DevTools requires enabling Chrome remote debugging (`chrome://inspect/#remote-debugging`), so live client-side UI rendering in Chrome should be confirmed manually at `http://localhost:3000/login`.
-- GPS simulation engine, 500 historical trips, LightGBM ETA inference, SSE streaming, Celery/Beat, and Nginx TLS termination are deferred to Days 3–5.
+## 4. Known Limitations (Day 3)
+- Automated headless browser inspection via Chrome DevTools requires enabling Chrome remote debugging (`chrome://inspect/#remote-debugging`), so live Leaflet map rendering in Chrome should be confirmed manually at `http://127.0.0.1:3000/parent`.
+- 500 historical trips, LightGBM ETA inference, historical segment-speed fallback, deduplicated delay/arrival notifications, Celery/Beat, and Nginx TLS termination are deferred to Days 4–5.

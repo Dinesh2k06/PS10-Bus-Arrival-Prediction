@@ -299,6 +299,142 @@ export interface paths {
         patch: operations["review_deletion_request_api_v1_admin_deletion_requests__request_id_param__patch"];
         trace?: never;
     };
+    "/api/v1/admin/simulator/buses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List simulated buses, schedules, internal state, and latest verified GPS */
+        get: operations["list_simulator_buses_api_v1_admin_simulator_buses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/trips/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create and start a simulated trip from a predefined schedule */
+        post: operations["start_simulated_trip_api_v1_admin_simulator_trips_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/buses/{bus_id}/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance a simulated bus by one 10-second tick */
+        post: operations["step_simulated_bus_api_v1_admin_simulator_buses__bus_id__step_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/buses/{bus_id}/controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update simulator speed, traffic, pause/resume, or GPS connection state */
+        patch: operations["update_simulator_controls_api_v1_admin_simulator_buses__bus_id__controls_patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/buses/{bus_id}/inject-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inject controlled synthetic GPS test cases for validation verification */
+        post: operations["inject_gps_test_case_api_v1_admin_simulator_buses__bus_id__inject_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/trips/{trip_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete an active trip */
+        post: operations["complete_trip_api_v1_admin_simulator_trips__trip_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/trips/{trip_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled or active trip */
+        post: operations["cancel_trip_api_v1_admin_simulator_trips__trip_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/simulator/trips/{trip_id}/gps-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View recent GPS history and validation outcomes for a trip */
+        get: operations["list_trip_gps_history_api_v1_admin_simulator_trips__trip_id__gps_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/children": {
         parameters: {
             query?: never;
@@ -384,6 +520,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/parent/trips/{trip_id}/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get route geometry, stops, and latest verified GPS for an authorised trip */
+        get: operations["get_trip_context_api_v1_parent_trips__trip_id__context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/parent/trips/{trip_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Server-Sent Events stream for an authorised active trip */
+        get: operations["stream_trip_updates_api_v1_parent_trips__trip_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/parent/deletion-requests": {
         parameters: {
             query?: never;
@@ -396,6 +566,23 @@ export interface paths {
         put?: never;
         /** Submit a personal data deletion request */
         post: operations["create_deletion_request_api_v1_parent_deletion_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gps/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest authenticated GPS telemetry for an active trip */
+        post: operations["ingest_gps_api_v1_gps_ingest_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -570,6 +757,108 @@ export interface components {
             /** Detail */
             detail: string;
         };
+        /** GeoPointOut */
+        GeoPointOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+        };
+        /**
+         * GpsFreshness
+         * @enum {string}
+         */
+        GpsFreshness: "LIVE" | "STALE" | "EXTENDED_OUTAGE" | "UNAVAILABLE";
+        /** GpsIngestRequest */
+        GpsIngestRequest: {
+            /**
+             * Bus Id
+             * Format: uuid
+             */
+            bus_id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Sequence Number */
+            sequence_number: number;
+        };
+        /** GpsIngestResponse */
+        GpsIngestResponse: {
+            /** Status */
+            status: string;
+            /** Record Id */
+            record_id?: string | null;
+            validation_status?: components["schemas"]["GpsValidationStatus"] | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+            /**
+             * Cache Updated
+             * @default false
+             */
+            cache_updated: boolean;
+        };
+        /** GpsRecordOut */
+        GpsRecordOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Bus Id
+             * Format: uuid
+             */
+            bus_id: string;
+            /** Sequence Number */
+            sequence_number: number;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            validation_status: components["schemas"]["GpsValidationStatus"];
+            /** Rejection Reason */
+            rejection_reason?: string | null;
+        };
+        /**
+         * GpsTestCaseType
+         * @enum {string}
+         */
+        GpsTestCaseType: "INVALID_COORDS" | "IMPLAUSIBLE_JUMP" | "DELAYED_LATE" | "DUPLICATE" | "CONFLICTING_DUPLICATE";
+        /**
+         * GpsValidationStatus
+         * @enum {string}
+         */
+        GpsValidationStatus: "ACCEPTED" | "REJECTED" | "QUARANTINED";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -585,6 +874,49 @@ export interface components {
             version: string;
             /** Environment */
             environment: string;
+        };
+        /** InjectGpsTestRequest */
+        InjectGpsTestRequest: {
+            test_case: components["schemas"]["GpsTestCaseType"];
+        };
+        /** LatestGpsSnapshot */
+        LatestGpsSnapshot: {
+            /**
+             * Bus Id
+             * Format: uuid
+             */
+            bus_id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Sequence Number */
+            sequence_number: number;
+            freshness: components["schemas"]["GpsFreshness"];
+            /** Age Seconds */
+            age_seconds?: number | null;
+            /**
+             * Eta Text
+             * @default Prediction not available yet.
+             */
+            eta_text: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -657,6 +989,37 @@ export interface components {
             /** Relationship Type */
             relationship_type: string;
         };
+        /** ParentTripContextOut */
+        ParentTripContextOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Bus Id
+             * Format: uuid
+             */
+            bus_id: string;
+            /** Bus Code */
+            bus_code: string;
+            /** Route Code */
+            route_code: string;
+            /** Route Name */
+            route_name: string;
+            shift: components["schemas"]["ShiftType"];
+            status: components["schemas"]["TripStatus"];
+            /** Geometry */
+            geometry: components["schemas"]["GeoPointOut"][];
+            /** Stops */
+            stops: components["schemas"]["TripStopContextOut"][];
+            latest_gps?: components["schemas"]["LatestGpsSnapshot"] | null;
+            /**
+             * Eta Text
+             * @default Prediction not available yet.
+             */
+            eta_text: string;
+        };
         /** ReadinessChecks */
         ReadinessChecks: {
             postgres: components["schemas"]["DependencyStatus"];
@@ -704,6 +1067,26 @@ export interface components {
             /** Distance From Start Km */
             distance_from_start_km: number;
             stop: components["schemas"]["StopOut"];
+        };
+        /** ScheduleOptionOut */
+        ScheduleOptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Schedule Code */
+            schedule_code: string;
+            shift: components["schemas"]["ShiftType"];
+            /**
+             * Departure Time
+             * Format: time
+             */
+            departure_time: string;
+            /** Route Code */
+            route_code: string;
+            /** Route Name */
+            route_name: string;
         };
         /** ScheduleOut */
         ScheduleOut: {
@@ -764,6 +1147,73 @@ export interface components {
          * @enum {string}
          */
         ShiftType: "MORNING" | "EVENING";
+        /** SimBusOverviewOut */
+        SimBusOverviewOut: {
+            /**
+             * Bus Id
+             * Format: uuid
+             */
+            bus_id: string;
+            /** Bus Code */
+            bus_code: string;
+            /** Registration No */
+            registration_no: string;
+            /** Schedules */
+            schedules: components["schemas"]["ScheduleOptionOut"][];
+            /** Active Trip Id */
+            active_trip_id?: string | null;
+            trip_status?: components["schemas"]["TripStatus"] | null;
+            sim_state?: components["schemas"]["SimInternalStateOut"] | null;
+            latest_verified_gps?: components["schemas"]["LatestGpsSnapshot"] | null;
+        };
+        /** SimInternalStateOut */
+        SimInternalStateOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            traffic: components["schemas"]["TrafficCondition"];
+            /** Paused */
+            paused: boolean;
+            /** Gps Connected */
+            gps_connected: boolean;
+            /** Sequence Number */
+            sequence_number: number;
+            /** Buffered Count */
+            buffered_count: number;
+            /** Dwell Remaining Sec */
+            dwell_remaining_sec: number;
+            /** Last Observation At */
+            last_observation_at?: string | null;
+            /** Last Validation Status */
+            last_validation_status?: string | null;
+            /** Last Rejection Reason */
+            last_rejection_reason?: string | null;
+            /** Completed */
+            completed: boolean;
+        };
+        /** SimulatorControlsRequest */
+        SimulatorControlsRequest: {
+            /** Paused */
+            paused?: boolean | null;
+            /** Target Speed Kmh */
+            target_speed_kmh?: number | null;
+            traffic?: components["schemas"]["TrafficCondition"] | null;
+            /** Gps Connected */
+            gps_connected?: boolean | null;
+        };
+        /** StartTripRequest */
+        StartTripRequest: {
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /** Service Date */
+            service_date?: string | null;
+        };
         /** StopOut */
         StopOut: {
             /**
@@ -824,10 +1274,43 @@ export interface components {
             grade_label: string;
         };
         /**
+         * TrafficCondition
+         * @enum {string}
+         */
+        TrafficCondition: "NORMAL" | "MODERATE" | "HEAVY";
+        /**
          * TripStatus
          * @enum {string}
          */
         TripStatus: "SCHEDULED" | "ACTIVE" | "COMPLETED" | "CANCELLED";
+        /** TripStopContextOut */
+        TripStopContextOut: {
+            /**
+             * Stop Id
+             * Format: uuid
+             */
+            stop_id: string;
+            /** Stop Code */
+            stop_code: string;
+            /** Stop Name */
+            stop_name: string;
+            /** Stop Sequence */
+            stop_sequence: number;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Scheduled Arrival At
+             * Format: date-time
+             */
+            scheduled_arrival_at: string;
+            /**
+             * Is Assigned Stop
+             * @default false
+             */
+            is_assigned_stop: boolean;
+        };
         /** UserProfileResponse */
         UserProfileResponse: {
             /**
@@ -1344,6 +1827,255 @@ export interface operations {
             };
         };
     };
+    list_simulator_buses_api_v1_admin_simulator_buses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimBusOverviewOut"][];
+                };
+            };
+        };
+    };
+    start_simulated_trip_api_v1_admin_simulator_trips_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTripRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_simulated_bus_api_v1_admin_simulator_buses__bus_id__step_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsIngestResponse"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_simulator_controls_api_v1_admin_simulator_buses__bus_id__controls_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulatorControlsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimInternalStateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inject_gps_test_case_api_v1_admin_simulator_buses__bus_id__inject_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bus_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InjectGpsTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsIngestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_trip_api_v1_admin_simulator_trips__trip_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_trip_api_v1_admin_simulator_trips__trip_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveTripOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_trip_gps_history_api_v1_admin_simulator_trips__trip_id__gps_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsRecordOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_children_api_v1_parent_children_get: {
         parameters: {
             query?: never;
@@ -1466,6 +2198,68 @@ export interface operations {
             };
         };
     };
+    get_trip_context_api_v1_parent_trips__trip_id__context_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentTripContextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_trip_updates_api_v1_parent_trips__trip_id__stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_own_deletion_requests_api_v1_parent_deletion_requests_get: {
         parameters: {
             query?: never;
@@ -1506,6 +2300,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeletionRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingest_gps_api_v1_gps_ingest_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Device-Key": string;
+                "X-Device-Secret": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GpsIngestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GpsIngestResponse"];
                 };
             };
             /** @description Validation Error */

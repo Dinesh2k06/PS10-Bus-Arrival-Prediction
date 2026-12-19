@@ -2,14 +2,12 @@
 
 ## 1. Implementation Scope (Day 2 vs. Deferred)
 
-- **Implemented in Day 2 (18 tables):**
-  - Group 1 (Identity & Access): `schools`, `users`, `students`, `parent_student_links`, `device_credentials`
-  - Group 2 (Transportation): `buses`, `routes`, `stops`, `route_stops`, `route_geometry`, `schedules`, `schedule_stops`, `student_assignments`
-  - Group 3 (Trips & GPS – core trip tables only): `trips`, `trip_stops`
-  - Group 5 (Privacy & Audit): `user_sessions`, `access_logs`, `deletion_requests`
-- **Deferred to Later Stages (7 tables):**
-  - Group 3: `gps_records`, `segment_statistics` (Day 3 – GPS simulator & historical fallback)
-  - Group 4: `eta_predictions`, `model_versions`, `events`, `notifications`, `event_outbox` (Days 3–4 – LightGBM inference & deduplicated notifications)
+- **Implemented in Day 3 (19 tables total):**
+  - Day 2 tables (18): `schools`, `users`, `students`, `parent_student_links`, `device_credentials`, `buses`, `routes`, `stops`, `route_stops`, `route_geometry`, `schedules`, `schedule_stops`, `student_assignments`, `trips`, `trip_stops`, `user_sessions`, `access_logs`, `deletion_requests`
+  - Day 3 table (1): `gps_records` (retention: 90 days for `ACCEPTED` telemetry; 30 days for `QUARANTINED`/`REJECTED` audit entries)
+- **Deferred to Later Stages (6 tables):**
+  - Group 3: `segment_statistics` (Day 4 – historical fallback)
+  - Group 4: `eta_predictions`, `model_versions`, `events`, `notifications`, `event_outbox` (Days 4–5 – LightGBM inference & deduplicated notifications)
 
 ---
 

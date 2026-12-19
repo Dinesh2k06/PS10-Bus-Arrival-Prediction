@@ -2,7 +2,7 @@
 
 An integrated web application providing school bus live tracking, stop-specific arrival predictions, delay notifications, and historical segment-speed ETA fallback during GPS connectivity failures using synthetic data and simulated GPS sources.
 
-> **Current Status:** Phase III – Core Development · **Day 2 (Database & Authentication)**
+> **Current Status:** Phase III – Core Development · **Day 3 (GPS Simulation & Live Tracking)**
 
 ## Project Overview
 
@@ -86,6 +86,14 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Frontend:** Added `/login`, `/admin`, and `/parent` pages using React Hook Form, Zod, TanStack Query, and OpenAPI-generated TypeScript types (`src/lib/api-types.ts`).
 - **Tests:** `17/17` backend `pytest` tests passed against isolated `ps10_bus_portal_test` PostgreSQL; frontend `tsc --noEmit`, `npm run lint`, and `npm run build` passed.
 
+## Day 3 Additions & Verification Summary
+
+- **GPS History & Validation:** Added `gps_records` table (Alembic `f2b8c9d0e1a2`) with composite `(trip_id, bus_id, school_id)` FK, unique `(trip_id, sequence_number)`, RLS policies, and `POST /api/v1/gps/ingest` authenticated via bus-scoped `DeviceCredential`.
+- **Simulation Engine:** Added `GpsSimulationEngine` (`backend/app/simulator/engine.py`) and Redis-locked 10s `SimulatorRunner` supporting 5 concurrent buses, traffic conditions (`NORMAL`, `MODERATE`, `HEAVY`), stop dwell, pause/resume, GPS disconnect/buffering/reconnect, and synthetic test injection.
+- **Redis & SSE Live Tracking:** Added atomic Lua-guarded `trip:latest_gps:{trip_id}` cache with PostgreSQL fallback, freshness classification (`LIVE`, `STALE`, `EXTENDED_OUTAGE`, `UNAVAILABLE`), and authenticated `GET /api/v1/parent/trips/{trip_id}/stream` (`225.34 ms` measured ingest-to-SSE latency).
+- **Frontend:** Added `/admin/simulator` console and Leaflet/OpenStreetMap live tracking map (`LiveBusMap.tsx`) on `/parent`.
+- **Tests:** `22/22` backend `pytest` tests passed against isolated `ps10_bus_portal_test`; frontend `tsc --noEmit`, `npm run lint`, and `npm run build` passed.
+
 ## Documentation
 
 - [docs/architecture.md](docs/architecture.md) — System architecture, layout, and roadmap
@@ -93,3 +101,6 @@ An integrated web application providing school bus live tracking, stop-specific 
 - [docs/authentication.md](docs/authentication.md) — Login, refresh rotation, logout, and activation flow
 - [docs/security.md](docs/security.md) — Argon2id, CSRF, RLS, and audit logging decisions
 - [docs/api_contract.md](docs/api_contract.md) — Versioned REST endpoints (`/api/v1`)
+- [docs/gps_simulator.md](docs/gps_simulator.md) — Simulation engine, traffic, dwell, and disconnect/reconnect
+- [docs/gps_validation.md](docs/gps_validation.md) — Ingestion auth, thresholds, and duplicate/late handling
+- [docs/realtime_tracking.md](docs/realtime_tracking.md) — Redis cache, freshness, SSE, and Leaflet map

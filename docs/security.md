@@ -16,7 +16,7 @@
    - `get_authorised_student` and `get_authorised_trip` verify `ParentStudentLink` and `StudentAssignment` ownership within `current_user.school_id`.
 2. **Database Composite Foreign Keys:** Prevent cross-school assignments even at raw SQL level.
 3. **PostgreSQL Row-Level Security (RLS):**
-   - Enabled on `students`, `parent_student_links`, `student_assignments`, `trips`, and `deletion_requests`.
+   - Enabled on `students`, `parent_student_links`, `student_assignments`, `trips`, `gps_records`, and `deletion_requests`.
    - Uses a restricted non-superuser, `NOBYPASSRLS` role (`ps10_app_runtime`).
    - Session context (`app.current_school_id`, `app.current_user_id`, `app.current_role`) is bound per transaction via `set_config(..., true)` (`SET LOCAL`), preventing pooled connection leakage across requests.
 

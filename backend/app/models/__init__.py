@@ -24,7 +24,7 @@ from app.models.transport import (
     Stop,
     StudentAssignment,
 )
-from app.models.trips import Trip, TripStatus, TripStop
+from app.models.trips import GpsRecord, GpsValidationStatus, Trip, TripStatus, TripStop
 
 __all__ = [
     "AccessLog",
@@ -32,6 +32,8 @@ __all__ = [
     "DeletionRequest",
     "DeletionRequestStatus",
     "DeviceCredential",
+    "GpsRecord",
+    "GpsValidationStatus",
     "ParentStudentLink",
     "Route",
     "RouteDirection",

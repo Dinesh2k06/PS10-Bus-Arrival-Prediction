@@ -31,5 +31,20 @@ Base URL: `/api/v1` · Interactive Docs: `/docs` (Swagger UI), `/redoc` (ReDoc),
 - `GET /api/v1/parent/assignments` — List authorised children's transport assignments
 - `GET /api/v1/parent/trips/active` — List authorised active trips (empty `[]` if none)
 - `GET /api/v1/parent/trips/{trip_id}` — Get one authorised trip (`403` if unauthorised)
+- `GET /api/v1/parent/trips/{trip_id}/context` — Route geometry, stops, scheduled arrival, and latest verified GPS
+- `GET /api/v1/parent/trips/{trip_id}/stream` — Authenticated SSE stream (`snapshot`, `gps_update`, `freshness_update`, `trip_status`, `heartbeat`)
 - `POST /api/v1/parent/deletion-requests` — Submit personal data deletion request (`X-CSRF-Token` required)
 - `GET /api/v1/parent/deletion-requests` — List own deletion requests
+
+## GPS Ingestion (`X-Device-Key` + `X-Device-Secret` required)
+- `POST /api/v1/gps/ingest` — Validate, deduplicate, persist, cache, and broadcast GPS telemetry
+
+## Admin Simulator (`ADMIN` role required; `X-CSRF-Token` on mutations)
+- `GET /api/v1/admin/simulator/buses` — List 5 buses, schedules, internal sim state, and latest verified GPS
+- `POST /api/v1/admin/simulator/trips/start` — Create & start simulated trip from schedule
+- `POST /api/v1/admin/simulator/buses/{bus_id}/step` — Advance bus by 10s
+- `PATCH /api/v1/admin/simulator/buses/{bus_id}/controls` — Pause/resume, speed, traffic, GPS connect/disconnect
+- `POST /api/v1/admin/simulator/buses/{bus_id}/inject-test` — Inject controlled synthetic GPS test cases
+- `POST /api/v1/admin/simulator/trips/{trip_id}/complete` — Complete active trip
+- `POST /api/v1/admin/simulator/trips/{trip_id}/cancel` — Cancel active trip
+- `GET /api/v1/admin/simulator/trips/{trip_id}/gps-history` — View recent `gps_records` and validation outcomes

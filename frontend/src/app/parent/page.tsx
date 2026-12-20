@@ -217,7 +217,19 @@ export default function ParentPage() {
           server_time?: string;
         };
         if (parsed.predictions) {
-          setLiveEtas(parsed.predictions);
+          const incoming = parsed.predictions;
+          setLiveEtas((prev) => {
+            const prevObs = prev[0]?.observation_timestamp;
+            const nextObs = incoming[0]?.observation_timestamp;
+            if (
+              prevObs &&
+              nextObs &&
+              new Date(nextObs).getTime() < new Date(prevObs).getTime()
+            ) {
+              return prev;
+            }
+            return incoming;
+          });
         }
         if (parsed.server_time) {
           setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
@@ -383,6 +395,7 @@ export default function ParentPage() {
         <ParentArrivalCard
           hasActiveTrip={Boolean(activeTripForChild)}
           tripCompleted={tripCompleted}
+          simulationMode={tripCtx?.simulation_mode ?? "REAL_TIME"}
           busCode={tripCtx?.bus_code}
           routeName={tripCtx?.route_name}
           stopName={assignedStop?.stop_name}
@@ -492,17 +505,36 @@ export default function ParentPage() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                   <p className="text-slate-500">Scheduled Stop Arrival</p>
                   <p className="mt-1 font-semibold text-slate-900">
-                    {assignedStop
+                    {assignedEta?.scheduled_arrival
                       ? new Date(
-                          assignedStop.scheduled_arrival_at
-                        ).toLocaleTimeString()
-                      : "—"}
+                          assignedEta.scheduled_arrival
+                        ).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : assignedStop
+                        ? new Date(
+                            assignedStop.scheduled_arrival_at
+                          ).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "—"}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                  <p className="text-slate-500">ETA Prediction</p>
-                  <p className="mt-1 font-semibold text-slate-700">
-                    {tripCtx.eta_text}
+                  <p className="text-slate-500">Expected Arrival</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {assignedEta?.arrived
+                      ? "Bus arrived"
+                      : assignedEta?.predicted_arrival
+                        ? new Date(
+                            assignedEta.predicted_arrival
+                          ).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "Unavailable"}
                   </p>
                 </div>
               </div>

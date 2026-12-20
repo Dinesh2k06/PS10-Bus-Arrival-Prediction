@@ -129,17 +129,20 @@ def build_runtime_feature_row(
     cumulative_distances_m: list[float],
     stop_waypoint_indices: list[int],
     stats_lookup: dict[str, dict[str, float]],
+    feature_obs_timestamp: datetime | None = None,
 ) -> tuple[dict[str, Any], float, float]:
     """Build the 14-feature runtime vector matching offline training transformations.
 
-    Returns:
-        (feature_dict, baseline_remaining_sec, bus_progress_m)
+    In REAL_TIME mode, feature_obs_timestamp == obs_timestamp.
+    In DEMONSTRATION mode, feature_obs_timestamp may be mapped to the original
+    scheduled operating clock so hour_of_day and tod_bucket stay in-distribution.
     """
     seg_idx, bus_progress_m, _ = project_gps_onto_route(
         obs_lat, obs_lon, waypoints, cumulative_distances_m
     )
     total_route_m = max(1.0, cumulative_distances_m[-1])
-    local_dt = obs_timestamp.astimezone(IST)
+    clock_dt = feature_obs_timestamp or obs_timestamp
+    local_dt = clock_dt.astimezone(IST)
     tod = time_of_day_bucket(local_dt.hour)
 
     elapsed_sec = max(0.0, (obs_timestamp - actual_departure).total_seconds())

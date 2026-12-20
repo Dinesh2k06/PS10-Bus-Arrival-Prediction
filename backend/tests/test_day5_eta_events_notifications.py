@@ -418,3 +418,99 @@ def test_parent_notifications_security_and_admin_eta_overview(
         actor_user_id=None,
         request_id="cleanup-notif-1",
     )
+
+
+def test_demonstration_mode_schedule_shift_and_midnight_rollover(
+    db_session: Session,
+) -> None:
+    from datetime import date, time
+    from zoneinfo import ZoneInfo
+
+    ist = ZoneInfo("Asia/Kolkata")
+    schedule_am = db_session.scalar(
+        select(Schedule).where(Schedule.schedule_code == "SCH-AM-01")
+    )
+    assert schedule_am is not None
+    orig_dep_time = schedule_am.departure_time
+
+    db_session.query(GpsRecord).delete()
+    db_session.query(Trip).delete()
+    db_session.commit()
+
+    # Start morning schedule in DEMONSTRATION mode (regardless of current wall-clock hour)
+    demo_trip = create_trip_from_schedule(
+        db_session,
+        school_id=schedule_am.school_id,
+        schedule_id=schedule_am.id,
+        service_date=datetime.now(ist).date(),
+        actor_user_id=None,
+        request_id="test-demo-mode",
+        auto_start=True,
+        simulation_mode="DEMONSTRATION",
+    )
+    assert demo_trip.simulation_mode == "DEMONSTRATION"
+    assert demo_trip.effective_departure_at is not None
+
+    # Original schedule remains untouched
+    db_session.refresh(schedule_am)
+    assert schedule_am.departure_time == orig_dep_time
+
+    demo_stops = db_session.scalars(
+        select(TripStop)
+        .where(TripStop.trip_id == demo_trip.id)
+        .order_by(TripStop.stop_sequence.asc())
+    ).all()
+    assert len(demo_stops) >= 2
+    # First stop arrival is shifted near effective_departure_at, not 7:15 AM if run at night
+    diff_from_start = abs(
+        (demo_stops[0].scheduled_arrival_at - demo_trip.effective_departure_at).total_seconds()
+    )
+    assert diff_from_start < 3600
+
+    # Midnight rollover check in REAL_TIME mode
+    from app.models import ScheduleStop
+
+    first_ss = db_session.scalar(
+        select(ScheduleStop)
+        .where(ScheduleStop.schedule_id == schedule_am.id)
+        .order_by(ScheduleStop.stop_sequence.asc())
+    )
+    assert first_ss is not None
+    orig_ss_time = first_ss.planned_arrival_time
+    try:
+        first_ss.planned_arrival_time = time(0, 15)  # 00:15 < 07:10 => next day
+        db_session.commit()
+
+        transition_trip_status(
+            db_session,
+            trip=demo_trip,
+            new_status=TripStatus.CANCELLED,
+            actor_user_id=None,
+            request_id="cleanup-demo-1",
+        )
+        rt_trip = create_trip_from_schedule(
+            db_session,
+            school_id=schedule_am.school_id,
+            schedule_id=schedule_am.id,
+            service_date=date(2026, 12, 20),
+            actor_user_id=None,
+            request_id="test-rollover",
+            auto_start=True,
+            simulation_mode="REAL_TIME",
+        )
+        rt_stops = db_session.scalars(
+            select(TripStop)
+            .where(TripStop.trip_id == rt_trip.id)
+            .order_by(TripStop.stop_sequence.asc())
+        ).all()
+        assert rt_stops[0].scheduled_arrival_at.astimezone(ist).date() == date(2026, 12, 21)
+        transition_trip_status(
+            db_session,
+            trip=rt_trip,
+            new_status=TripStatus.CANCELLED,
+            actor_user_id=None,
+            request_id="cleanup-rollover",
+        )
+    finally:
+        first_ss.planned_arrival_time = orig_ss_time
+        db_session.commit()

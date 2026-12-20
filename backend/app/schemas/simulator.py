@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import date, datetime, time
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,7 @@ from app.simulator.engine import TrafficCondition
 class StartTripRequest(BaseModel):
     schedule_id: uuid.UUID
     service_date: date | None = None
+    simulation_mode: Literal["REAL_TIME", "DEMONSTRATION"] = "DEMONSTRATION"
 
 
 class SimulatorControlsRequest(BaseModel):
@@ -65,5 +67,6 @@ class SimBusOverviewOut(BaseModel):
     schedules: list[ScheduleOptionOut]
     active_trip_id: uuid.UUID | None = None
     trip_status: TripStatus | None = None
+    simulation_mode: str | None = None
     sim_state: SimInternalStateOut | None = None
     latest_verified_gps: LatestGpsSnapshot | None = None

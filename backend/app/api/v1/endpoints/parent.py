@@ -234,7 +234,6 @@ def _build_snapshot_dict(trip_id: uuid.UUID, db: Session) -> dict | None:
         "sequence_number": raw["sequence_number"],
         "freshness": freshness.value,
         "age_seconds": age_sec,
-        "eta_text": "Prediction not available yet.",
     }
 
 
@@ -327,6 +326,7 @@ def get_trip_context(
         route_name=schedule.route.name,
         shift=schedule.shift,
         status=trip.status,
+        simulation_mode=trip.simulation_mode,
         geometry=[GeoPointOut(latitude=g.latitude, longitude=g.longitude) for g in geom_pts],
         stops=stops_out,
         latest_gps=latest_gps,

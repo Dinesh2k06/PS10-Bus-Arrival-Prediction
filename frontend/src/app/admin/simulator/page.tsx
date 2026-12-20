@@ -10,6 +10,7 @@ import {
   type GpsRecordItem,
   type GpsTestCaseType,
   type SimBusOverview,
+  type SimulationMode,
   type TrafficCondition,
   type UserProfile,
 } from "@/lib/api-client";
@@ -21,6 +22,8 @@ export default function AdminSimulatorPage() {
   const [selectedScheduleByBus, setSelectedScheduleByBus] = useState<
     Record<string, string>
   >({});
+  const [simulationMode, setSimulationMode] =
+    useState<SimulationMode>("DEMONSTRATION");
   const [speedInput, setSpeedInput] = useState<number>(35);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -72,13 +75,22 @@ export default function AdminSimulatorPage() {
   };
 
   const startTripMutation = useMutation({
-    mutationFn: (scheduleId: string) =>
+    mutationFn: ({
+      scheduleId,
+      mode,
+    }: {
+      scheduleId: string;
+      mode: SimulationMode;
+    }) =>
       apiFetch("/api/v1/admin/simulator/trips/start", {
         method: "POST",
-        body: JSON.stringify({ schedule_id: scheduleId }),
+        body: JSON.stringify({
+          schedule_id: scheduleId,
+          simulation_mode: mode,
+        }),
       }),
     onSuccess: () => {
-      setFeedback("Simulated trip started.");
+      setFeedback(`Simulated trip started in ${simulationMode} mode.`);
       refreshAll();
     },
     onError: (e: Error) => setFeedback(e.message),
@@ -267,10 +279,34 @@ export default function AdminSimulatorPage() {
                       ))}
                     </select>
                   </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 uppercase">
+                      Simulation Mode
+                    </label>
+                    <select
+                      value={simulationMode}
+                      onChange={(e) =>
+                        setSimulationMode(e.target.value as SimulationMode)
+                      }
+                      className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    >
+                      <option value="DEMONSTRATION">
+                        DEMONSTRATION (Shift schedule to current time)
+                      </option>
+                      <option value="REAL_TIME">
+                        REAL_TIME (Keep actual school schedule)
+                      </option>
+                    </select>
+                  </div>
                   <button
                     type="button"
                     disabled={!selectedScheduleId || startTripMutation.isPending}
-                    onClick={() => startTripMutation.mutate(selectedScheduleId)}
+                    onClick={() =>
+                      startTripMutation.mutate({
+                        scheduleId: selectedScheduleId,
+                        mode: simulationMode,
+                      })
+                    }
                     className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {startTripMutation.isPending

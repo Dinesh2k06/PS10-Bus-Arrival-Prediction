@@ -144,6 +144,7 @@ class ActiveTripOut(BaseModel):
     schedule_id: uuid.UUID
     service_date: date
     status: TripStatus
+    simulation_mode: str = "REAL_TIME"
     started_at: datetime | None = None
 
     model_config = {"from_attributes": True}
@@ -173,12 +174,12 @@ class ParentTripContextOut(BaseModel):
     route_name: str
     shift: ShiftType
     status: TripStatus
+    simulation_mode: str = "REAL_TIME"
     geometry: list[GeoPointOut]
     stops: list[TripStopContextOut]
     latest_gps: LatestGpsSnapshot | None = None
     etas: list[StopEtaPrediction] = Field(default_factory=list)
     server_time: datetime | None = None
-    eta_text: str = "Prediction not available yet."
 
 
 class DeletionRequestCreate(BaseModel):

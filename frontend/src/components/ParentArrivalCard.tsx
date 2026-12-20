@@ -6,6 +6,7 @@ import type { StopEtaPrediction } from "@/lib/api-client";
 interface ParentArrivalCardProps {
   hasActiveTrip: boolean;
   tripCompleted?: boolean;
+  simulationMode?: string;
   busCode?: string;
   routeName?: string;
   stopName?: string;
@@ -35,6 +36,7 @@ function formatClockTime(iso: string | null | undefined): string {
 export default function ParentArrivalCard({
   hasActiveTrip,
   tripCompleted = false,
+  simulationMode = "REAL_TIME",
   busCode,
   routeName,
   stopName,
@@ -47,14 +49,14 @@ export default function ParentArrivalCard({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    if (!hasActiveTrip || tripCompleted || eta?.arrived || !eta?.predicted_arrival) {
+    if (!hasActiveTrip || tripCompleted || eta?.arrived) {
       return;
     }
     const id = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(id);
-  }, [hasActiveTrip, tripCompleted, eta?.arrived, eta?.predicted_arrival]);
+  }, [hasActiveTrip, tripCompleted, eta?.arrived]);
 
   const effectiveSched = eta?.scheduled_arrival ?? scheduledArrival ?? null;
   const schedTimeText = formatClockTime(effectiveSched);
@@ -164,6 +166,7 @@ export default function ParentArrivalCard({
         <div>
           <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
             {busCode ?? "Bus"} · {routeName ?? "Assigned Route"} · {statusTitle}
+            {simulationMode === "DEMONSTRATION" ? " · Demonstration Mode" : ""}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             Stop: <span className="font-semibold text-slate-900">{stopName ?? eta?.stop_name ?? "Assigned Stop"}</span>

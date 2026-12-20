@@ -71,6 +71,12 @@ class Trip(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[TripStatus] = mapped_column(
         Enum(TripStatus, name="trip_status"), default=TripStatus.SCHEDULED, nullable=False
     )
+    simulation_mode: Mapped[str] = mapped_column(
+        String(24), default="REAL_TIME", server_default="REAL_TIME", nullable=False
+    )
+    effective_departure_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

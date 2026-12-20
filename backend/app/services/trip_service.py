@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
@@ -28,6 +28,7 @@ def create_trip_from_schedule(
     actor_user_id: uuid.UUID | None,
     request_id: str,
     auto_start: bool = False,
+    simulation_mode: str = "REAL_TIME",
 ) -> Trip:
     """Create a trip from a schedule and snapshot scheduled arrivals into trip_stops."""
     schedule = db.scalar(
@@ -57,6 +58,13 @@ def create_trip_from_schedule(
             )
 
     now = datetime.now(timezone.utc)
+    local_tz = ZoneInfo("Asia/Kolkata")
+    orig_dep_dt = datetime.combine(
+        service_date, schedule.departure_time, tzinfo=local_tz
+    ).astimezone(timezone.utc)
+    effective_dep_dt = now if simulation_mode == "DEMONSTRATION" else orig_dep_dt
+    schedule_shift = (now - orig_dep_dt) if simulation_mode == "DEMONSTRATION" else timedelta(0)
+
     initial_status = TripStatus.ACTIVE if auto_start else TripStatus.SCHEDULED
     trip = Trip(
         school_id=school_id,
@@ -64,6 +72,8 @@ def create_trip_from_schedule(
         schedule_id=schedule.id,
         service_date=service_date,
         status=initial_status,
+        simulation_mode=simulation_mode,
+        effective_departure_at=effective_dep_dt,
         started_at=now if auto_start else None,
     )
     db.add(trip)
@@ -77,11 +87,16 @@ def create_trip_from_schedule(
             detail="Bus already has an active trip",
         )
 
-    local_tz = ZoneInfo("Asia/Kolkata")
     for ss in sorted(schedule.schedule_stops, key=lambda s: s.stop_sequence):
-        scheduled_dt = datetime.combine(
-            service_date, ss.planned_arrival_time, tzinfo=local_tz
+        stop_date = (
+            service_date + timedelta(days=1)
+            if ss.planned_arrival_time < schedule.departure_time
+            else service_date
+        )
+        orig_stop_dt = datetime.combine(
+            stop_date, ss.planned_arrival_time, tzinfo=local_tz
         ).astimezone(timezone.utc)
+        scheduled_dt = orig_stop_dt + schedule_shift
         db.add(
             TripStop(
                 trip_id=trip.id,

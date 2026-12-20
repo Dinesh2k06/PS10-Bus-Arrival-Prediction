@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -124,6 +125,7 @@ def list_simulator_buses(
                 schedules=sched_by_bus.get(bus.id, []),
                 active_trip_id=trip.id if trip else None,
                 trip_status=trip.status if trip else None,
+                simulation_mode=trip.simulation_mode if trip else None,
                 sim_state=sim_out,
                 latest_verified_gps=latest,
             )
@@ -144,7 +146,7 @@ def start_simulated_trip(
     db: Session = Depends(get_db),
     request_id: str = Depends(get_request_id),
 ) -> ActiveTripOut:
-    svc_date = payload.service_date or datetime.now(timezone.utc).date()
+    svc_date = payload.service_date or datetime.now(ZoneInfo("Asia/Kolkata")).date()
     trip = create_trip_from_schedule(
         db,
         school_id=current_user.school_id,
@@ -153,6 +155,7 @@ def start_simulated_trip(
         actor_user_id=current_user.id,
         request_id=request_id,
         auto_start=True,
+        simulation_mode=payload.simulation_mode,
     )
     sim_engine.attach_active_trip(db, trip)
     # Emit initial GPS observation 10s back so an immediate manual step has 10s elapsed

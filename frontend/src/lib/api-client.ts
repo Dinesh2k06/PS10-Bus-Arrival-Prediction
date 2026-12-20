@@ -10,15 +10,24 @@ export type ScheduleItem = components["schemas"]["ScheduleOut"];
 export type StudentAssignmentItem = components["schemas"]["StudentAssignmentOut"];
 export type ParentChildItem = components["schemas"]["ParentChildOut"];
 export type ParentAssignmentItem = components["schemas"]["ParentAssignmentOut"];
-export type ActiveTripItem = components["schemas"]["ActiveTripOut"];
+export type ActiveTripItem = components["schemas"]["ActiveTripOut"] & {
+  simulation_mode?: SimulationMode;
+};
 export type DeletionRequestItem = components["schemas"]["DeletionRequestOut"];
 export type DeletionRequestCreate = components["schemas"]["DeletionRequestCreate"];
-export type SimBusOverview = components["schemas"]["SimBusOverviewOut"];
+export type SimBusOverview = components["schemas"]["SimBusOverviewOut"] & {
+  simulation_mode?: SimulationMode | null;
+};
 export type SimInternalState = components["schemas"]["SimInternalStateOut"];
 export type LatestGpsSnapshot = components["schemas"]["LatestGpsSnapshot"];
 export type GpsRecordItem = components["schemas"]["GpsRecordOut"];
 export type GpsIngestResult = components["schemas"]["GpsIngestResponse"];
-export type ParentTripContext = components["schemas"]["ParentTripContextOut"] & {
+export type SimulationMode = "REAL_TIME" | "DEMONSTRATION";
+export type ParentTripContext = Omit<
+  components["schemas"]["ParentTripContextOut"],
+  "eta_text"
+> & {
+  simulation_mode?: SimulationMode;
   etas?: StopEtaPrediction[];
   server_time?: string | null;
 };

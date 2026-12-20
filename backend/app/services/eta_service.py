@@ -181,12 +181,25 @@ def compute_and_store_trip_etas(
     route_code = schedule.route.route_code
     direction = schedule.shift.value
 
-    sched_dep = datetime.combine(
-        trip.service_date, schedule.departure_time, tzinfo=ZoneInfo("Asia/Kolkata")
+    orig_sched_dep = datetime.combine(
+        trip.service_date, schedule.departure_time, tzinfo=IST
     ).astimezone(timezone.utc)
+    if trip.simulation_mode == "DEMONSTRATION" and trip.effective_departure_at is not None:
+        sched_dep = trip.effective_departure_at
+        if sched_dep.tzinfo is None:
+            sched_dep = sched_dep.replace(tzinfo=timezone.utc)
+    else:
+        sched_dep = orig_sched_dep
     actual_dep = trip.started_at or sched_dep
     if actual_dep.tzinfo is None:
         actual_dep = actual_dep.replace(tzinfo=timezone.utc)
+
+    feature_obs_ts = obs_ts
+    if (
+        obs_ts is not None
+        and trip.simulation_mode == "DEMONSTRATION"
+    ):
+        feature_obs_ts = orig_sched_dep + (obs_ts - sched_dep)
 
     # Recent accepted speeds for LIVE ML features (received on or before latest_gps)
     recent_speeds: list[float] = []
@@ -303,6 +316,7 @@ def compute_and_store_trip_etas(
                 cumulative_distances_m=cum_m,
                 stop_waypoint_indices=stop_wp_indices,
                 stats_lookup=stats_lookup,
+                feature_obs_timestamp=feature_obs_ts,
             )
             ml_candidate_indices.append(idx)
             ml_feature_rows.append(feat_row)
@@ -327,7 +341,8 @@ def compute_and_store_trip_etas(
                 )
             )
         else:
-            tod = time_of_day_bucket(obs_ts.astimezone(IST).hour)
+            clock_for_tod = feature_obs_ts or obs_ts
+            tod = time_of_day_bucket(clock_for_tod.astimezone(IST).hour)
             b_sec, _ = compute_baseline_remaining_time(
                 route_code=route_code,
                 direction=direction,

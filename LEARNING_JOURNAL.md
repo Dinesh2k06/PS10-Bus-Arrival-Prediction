@@ -53,3 +53,8 @@
 
 - **Key Lesson:** Changing route geometry (adding `STP-DEPOT` before Stop 1) shifts segment indices and cumulative distances, requiring a versioned V2 dataset and model (`v2.0.0-e1.1`) while archiving V1 (`v1.0.0-day4`) separately.
 - **Verification:** `40/40` automated tests (`35` backend + `5` ML), frontend TypeScript/ESLint/Docker build, and `/api/v1/health/ready` (`ml_model: up v2.0.0-e1.1`) verified.
+
+
+## Stage E2: Professional Parent Portal & Animated Smart Journey View (2026-12-20)
+
+- **Key Concepts Applied:** `requestAnimationFrame` interpolation strictly bounded to verified GPS observations, `ResizeObserver` timeline positioning, `aria-live="off"` for 1-second timers, mobile-first responsive app shell, and zero-token-leak `localStorage` locale persistence (`ps10_locale`).

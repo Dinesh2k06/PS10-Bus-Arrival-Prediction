@@ -141,3 +141,10 @@ An integrated web application providing school bus live tracking, stop-specific 
   - **V1 (`v1.0.0-day4`, archived in `artifacts/models_v1/`, `reports/ml_v1/`):** Baseline `10.1341 min`, LightGBM `5.5977 min` (`44.76%` improvement).
   - **V2 (`v2.0.0-e1.1`, active in `artifacts/models_v2/`, `reports/ml_v2/`):** 500 V2 trips (`197,196` GPS rows, `652,436` ML rows); Baseline `15.8406 min`, LightGBM `8.1930 min` (`48.28%` improvement).
 - **Verification:** `35/35` backend tests + `5/5` ML tests = `40/40` passed; `tsc --noEmit` (`0`), `npm run lint` (`0`), all 6 Docker services running.
+
+
+## Stage E2: Professional Parent Portal
+
+- **Design System & App Shell:** Standardized `#2563EB` / `#F8FAFC` UI primitives (`frontend/src/components/ui.tsx`), redesigned `/login` with password visibility toggle, and added responsive `ParentAppShell` (desktop top nav + mobile bottom nav: Home, Journey, Notifications, Profile).
+- **Animated Tracking & Localization:** Added `requestAnimationFrame` (`850ms`) verified-position animation with `prefers-reduced-motion` and GPS-outage freeze in `SmartJourneyView`, improved `LiveBusMap` with Recenter/Fit Route controls, and full English/Tamil (`EN` / `தமிழ்`) switching (`frontend/src/lib/i18n.ts`).
+- **Verification:** `35/35` backend tests + `5/5` ML tests = `40/40` passed; `tsc --noEmit` (`0`), `npm run lint` (`0`), Docker `next build` succeeded, all 6 Docker services running.

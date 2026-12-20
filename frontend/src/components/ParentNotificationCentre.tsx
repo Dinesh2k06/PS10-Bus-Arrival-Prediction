@@ -1,30 +1,45 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, Check, CheckCheck, Clock, Flag, MapPin } from "lucide-react";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  SkeletonBlock,
+  StatusBadge,
+  type BadgeTone,
+} from "@/components/ui";
 import {
   apiFetch,
   type NotificationListResponse,
 } from "@/lib/api-client";
+import type { Locale, TranslationDict } from "@/lib/i18n";
 
 interface ParentNotificationCentreProps {
   enabled: boolean;
+  t: TranslationDict;
+  locale: Locale;
 }
 
-function badgeStyle(type: string): string {
+function notifMeta(type: string): { tone: BadgeTone; icon: typeof Bell } {
   switch (type) {
     case "DELAY":
-      return "bg-amber-100 text-amber-900 border-amber-200";
+      return { tone: "warning", icon: Clock };
     case "ARRIVAL":
-      return "bg-emerald-100 text-emerald-900 border-emerald-200";
+      return { tone: "success", icon: MapPin };
     case "COMPLETION":
-      return "bg-sky-100 text-sky-900 border-sky-200";
+      return { tone: "primary", icon: Flag };
     default:
-      return "bg-slate-100 text-slate-800 border-slate-200";
+      return { tone: "neutral", icon: Bell };
   }
 }
 
 export default function ParentNotificationCentre({
   enabled,
+  t,
+  locale,
 }: ParentNotificationCentreProps) {
   const queryClient = useQueryClient();
 
@@ -32,7 +47,7 @@ export default function ParentNotificationCentre({
     queryKey: ["parent", "notifications"],
     queryFn: () =>
       apiFetch<NotificationListResponse>(
-        "/api/v1/parent/notifications?limit=15&offset=0"
+        "/api/v1/parent/notifications?limit=20&offset=0"
       ),
     enabled,
     refetchInterval: 15000,
@@ -62,76 +77,94 @@ export default function ParentNotificationCentre({
   const unread = notifQuery.data?.unread_count ?? 0;
 
   return (
-    <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <Card className="p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Notifications
-          </h2>
-          <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-white">
-            {unread} unread
-          </span>
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-bold text-[#0F172A]">{t.notifTitle}</h2>
+          <StatusBadge tone={unread > 0 ? "primary" : "neutral"}>
+            {unread} {t.unread}
+          </StatusBadge>
         </div>
         {unread > 0 && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={() => markAllMutation.mutate()}
             disabled={markAllMutation.isPending}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
           >
-            Mark all as read
-          </button>
+            <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.markAllRead}
+          </Button>
         )}
       </div>
 
-      {items.length === 0 ? (
-        <p className="text-sm text-slate-600">No notifications yet.</p>
+      {notifQuery.isLoading ? (
+        <div className="space-y-3">
+          <SkeletonBlock className="h-16 w-full" />
+          <SkeletonBlock className="h-16 w-full" />
+        </div>
+      ) : notifQuery.isError ? (
+        <ErrorBanner
+          message={t.notifError}
+          retryLabel={t.retry}
+          onRetry={() => void notifQuery.refetch()}
+        />
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+          title={t.noNotifsTitle}
+          description={t.noNotifsDesc}
+        />
       ) : (
-        <div className="space-y-2.5">
+        <ul className="space-y-2.5">
           {items.map((n) => {
             const isUnread = !n.read_at;
+            const meta = notifMeta(n.notification_type);
+            const Icon = meta.icon;
             return (
-              <div
+              <li
                 key={n.id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-sm ${
                   isUnread
-                    ? "border-slate-300 bg-slate-50"
-                    : "border-slate-200 bg-white opacity-80"
+                    ? "border-blue-200 bg-blue-50/40"
+                    : "border-slate-200 bg-white opacity-85"
                 }`}
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeStyle(n.notification_type)}`}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      tone={meta.tone}
+                      icon={<Icon className="h-3 w-3" aria-hidden="true" />}
                     >
                       {n.notification_type}
+                    </StatusBadge>
+                    <span className="text-xs text-[#64748B]">
+                      {new Date(n.created_at).toLocaleString(
+                        locale === "ta" ? "ta-IN" : "en-IN",
+                        { timeZone: "Asia/Kolkata" }
+                      )}
                     </span>
-                    <span className="text-xs text-slate-500">
-                      {new Date(n.created_at).toLocaleString()}
-                    </span>
-                    {isUnread && (
-                      <span className="text-[11px] font-semibold text-sky-700">
-                        · New
-                      </span>
-                    )}
                   </div>
-                  <p className="text-slate-900">{n.message}</p>
+                  <p className="text-[#0F172A]">{n.message}</p>
                 </div>
                 {isUnread && (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => markReadMutation.mutate(n.id)}
                     disabled={markReadMutation.isPending}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    Mark read
-                  </button>
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.markRead}
+                  </Button>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </section>
+    </Card>
   );
 }

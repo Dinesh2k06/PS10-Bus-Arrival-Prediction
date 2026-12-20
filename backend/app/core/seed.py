@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.security import generate_opaque_token, hash_password, hash_token
+from app.ml.feature_contract import project_gps_onto_route
 from app.models import (
     Bus,
     DeviceCredential,
@@ -21,6 +22,7 @@ from app.models import (
     Route,
     RouteDirection,
     RouteGeometry,
+    RouteLandmark,
     RouteStop,
     Schedule,
     ScheduleStop,
@@ -396,6 +398,65 @@ def seed_database(db: Session) -> dict[str, int]:
                 )
         evening_schedules.append(pm_sched)
 
+        # Synthetic Demonstration Landmarks (projected onto existing RouteGeometry)
+        from app.services.geo import haversine_km
+
+        waypoints = [(s[2], s[3]) for s in route_def["stops"]] + [
+            (school_stop.latitude, school_stop.longitude)
+        ]
+        cum_m = [0.0]
+        for i in range(len(waypoints) - 1):
+            cum_m.append(
+                cum_m[-1]
+                + haversine_km(
+                    waypoints[i][0],
+                    waypoints[i][1],
+                    waypoints[i + 1][0],
+                    waypoints[i + 1][1],
+                )
+                * 1000.0
+            )
+        landmark_specs = [
+            (
+                1,
+                f"{route_def['code']} Junction (Synthetic Landmark)",
+                "JUNCTION",
+                (waypoints[1][0] + waypoints[2][0]) / 2.0,
+                (waypoints[1][1] + waypoints[2][1]) / 2.0,
+            ),
+            (
+                2,
+                f"{route_def['code']} Transit Point (Synthetic Landmark)",
+                "BUS_STAND",
+                (waypoints[3][0] + waypoints[4][0]) / 2.0,
+                (waypoints[3][1] + waypoints[4][1]) / 2.0,
+            ),
+        ]
+        for disp_order, lm_name, lm_type, lm_lat, lm_lon in landmark_specs:
+            existing_lm = db.scalar(
+                select(RouteLandmark).where(
+                    RouteLandmark.route_id == route.id,
+                    RouteLandmark.direction == "BOTH",
+                    RouteLandmark.display_order == disp_order,
+                )
+            )
+            if existing_lm is None:
+                _, dist_m, _ = project_gps_onto_route(lm_lat, lm_lon, waypoints, cum_m)
+                db.add(
+                    RouteLandmark(
+                        school_id=school.id,
+                        route_id=route.id,
+                        direction="BOTH",
+                        name=lm_name,
+                        landmark_type=lm_type,
+                        latitude=round(lm_lat, 6),
+                        longitude=round(lm_lon, 6),
+                        distance_along_route_m=round(dist_m, 2),
+                        display_order=disp_order,
+                        is_active=True,
+                    )
+                )
+
     db.flush()
 
     # 7. Student-to-Bus and Stop Assignments (Morning & Evening)
@@ -435,6 +496,7 @@ def seed_database(db: Session) -> dict[str, int]:
         "pickup_stops": len(SYNTHETIC_ROUTES) * 5,
         "school_stops": 1,
         "schedules": len(morning_schedules) + len(evening_schedules),
+        "landmarks": len(SYNTHETIC_ROUTES) * 2,
         "student_assignments": len(assignment_map) * 2,
     }
 

@@ -5,8 +5,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import JourneyAssistantPanel from "@/components/JourneyAssistantPanel";
 import ParentArrivalCard from "@/components/ParentArrivalCard";
 import ParentNotificationCentre from "@/components/ParentNotificationCentre";
+import SmartJourneyView from "@/components/SmartJourneyView";
 import {
   apiFetch,
   ensureFreshSession,
@@ -19,6 +21,7 @@ import {
   type ParentAssignmentItem,
   type ParentChildItem,
   type ParentTripContext,
+  type SmartJourneyResponse,
   type StopEtaPrediction,
   type UserProfile,
 } from "@/lib/api-client";
@@ -51,6 +54,8 @@ export default function ParentPage() {
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [liveGps, setLiveGps] = useState<LatestGpsSnapshot | null>(null);
   const [liveEtas, setLiveEtas] = useState<StopEtaPrediction[]>([]);
+  const [liveJourney, setLiveJourney] = useState<SmartJourneyResponse | null>(null);
+  const [trackingView, setTrackingView] = useState<"MAP" | "LINEAR">("MAP");
   const [clockOffsetMs, setClockOffsetMs] = useState<number>(0);
   const [tripCompleted, setTripCompleted] = useState<boolean>(false);
   const [sseStatus, setSseStatus] = useState<string>("Idle");
@@ -126,6 +131,28 @@ export default function ParentPage() {
     enabled: isParent && Boolean(activeTripForChild?.id),
   });
 
+  const journeyQuery = useQuery({
+    queryKey: ["parent", "trip-journey", activeTripForChild?.id],
+    queryFn: () =>
+      apiFetch<SmartJourneyResponse>(
+        `/api/v1/parent/trips/${activeTripForChild?.id}/journey`
+      ),
+    enabled: isParent && Boolean(activeTripForChild?.id),
+  });
+
+  useEffect(() => {
+    if (journeyQuery.data) {
+      setLiveJourney(journeyQuery.data);
+      if (journeyQuery.data.server_time) {
+        setClockOffsetMs(
+          new Date(journeyQuery.data.server_time).getTime() - Date.now()
+        );
+      }
+    } else {
+      setLiveJourney(null);
+    }
+  }, [journeyQuery.data]);
+
   useEffect(() => {
     if (tripContextQuery.data?.latest_gps) {
       setLiveGps(tripContextQuery.data.latest_gps);
@@ -182,6 +209,7 @@ export default function ParentPage() {
         const parsed = JSON.parse((ev as MessageEvent).data) as {
           latest_gps?: LatestGpsSnapshot | null;
           etas?: StopEtaPrediction[];
+          journey?: SmartJourneyResponse | null;
           server_time?: string;
         };
         if (parsed.latest_gps) {
@@ -189,6 +217,9 @@ export default function ParentPage() {
         }
         if (parsed.etas) {
           setLiveEtas(parsed.etas);
+        }
+        if (parsed.journey) {
+          setLiveJourney(parsed.journey);
         }
         if (parsed.server_time) {
           setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
@@ -231,6 +262,18 @@ export default function ParentPage() {
             return incoming;
           });
         }
+        if (parsed.server_time) {
+          setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener("journey_update", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as SmartJourneyResponse;
+        setLiveJourney(parsed);
         if (parsed.server_time) {
           setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
         }
@@ -456,7 +499,31 @@ export default function ParentPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Live Bus Tracking</h2>
             {activeTripForChild && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="mr-2 inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setTrackingView("MAP")}
+                    className={`rounded-md px-2.5 py-1 font-medium ${
+                      trackingView === "MAP"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    Live Map
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrackingView("LINEAR")}
+                    className={`rounded-md px-2.5 py-1 font-medium ${
+                      trackingView === "LINEAR"
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    Journey View
+                  </button>
+                </div>
                 <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                   SSE: {sseStatus}
                 </span>
@@ -537,9 +604,29 @@ export default function ParentPage() {
                         : "Unavailable"}
                   </p>
                 </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <p className="text-slate-500">Remaining Distance &amp; Stops</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {liveJourney?.journey.remaining_distance_m !== null &&
+                    liveJourney?.journey.remaining_distance_m !== undefined
+                      ? `${(liveJourney.journey.remaining_distance_m / 1000).toFixed(2)} km · ${liveJourney.journey.stops_before_assigned_stop ?? 0} stops`
+                      : "—"}
+                  </p>
+                </div>
               </div>
 
-              <LiveBusMap context={tripCtx} latestGps={liveGps} />
+              {liveJourney && (
+                <JourneyAssistantPanel
+                  tripId={tripCtx.trip_id}
+                  assistant={liveJourney.assistant}
+                />
+              )}
+
+              {trackingView === "LINEAR" && liveJourney ? (
+                <SmartJourneyView data={liveJourney} />
+              ) : (
+                <LiveBusMap context={tripCtx} latestGps={liveGps} />
+              )}
 
               <p className="text-xs text-slate-500">
                 {liveGps

@@ -39,6 +39,11 @@ from app.schemas.eta import (
     StopEtaPrediction,
     UnreadCountResponse,
 )
+from app.schemas.journey import (
+    AssistantQuickIntent,
+    QuickQuestionAnswerOut,
+    SmartJourneyResponse,
+)
 from app.schemas.gps import LatestGpsSnapshot
 from app.schemas.portal import (
     ActiveTripOut,
@@ -50,9 +55,11 @@ from app.schemas.portal import (
     ParentTripContextOut,
     TripStopContextOut,
 )
+from app.services.assistant_service import answer_quick_question
 from app.services.eta_service import compute_and_store_trip_etas, get_cached_trip_etas
 from app.services.geo import compute_freshness
 from app.services.gps_cache import get_latest_gps_with_fallback, trip_stream_channel
+from app.services.journey_service import build_smart_journey
 
 router = APIRouter(prefix="/parent", tags=["parent"])
 
@@ -335,6 +342,67 @@ def get_trip_context(
     )
 
 
+def _get_parent_assigned_stop_id(
+    db: Session, *, parent_user_id: uuid.UUID, schedule_id: uuid.UUID
+) -> uuid.UUID | None:
+    return db.scalar(
+        select(StudentAssignment.stop_id)
+        .join(
+            ParentStudentLink,
+            ParentStudentLink.student_id == StudentAssignment.student_id,
+        )
+        .where(
+            ParentStudentLink.parent_user_id == parent_user_id,
+            StudentAssignment.schedule_id == schedule_id,
+            StudentAssignment.is_active.is_(True),
+        )
+        .limit(1)
+    )
+
+
+@router.get(
+    "/trips/{trip_id}/journey",
+    response_model=SmartJourneyResponse,
+    summary="Get Smart Journey linear state, landmarks, and assistant status",
+)
+def get_trip_journey(
+    trip_id: uuid.UUID,
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+    request_id: str = Depends(get_request_id),
+) -> SmartJourneyResponse:
+    trip = get_authorised_trip(trip_id, current_user, db, request_id)
+    assigned_stop_id = _get_parent_assigned_stop_id(
+        db, parent_user_id=current_user.id, schedule_id=trip.schedule_id
+    )
+    return build_smart_journey(db, trip=trip, assigned_stop_id=assigned_stop_id)
+
+
+@router.get(
+    "/trips/{trip_id}/assistant/ask",
+    response_model=QuickQuestionAnswerOut,
+    summary="Ask a deterministic quick question about an authorised trip",
+)
+def ask_journey_assistant(
+    trip_id: uuid.UUID,
+    intent: AssistantQuickIntent,
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+    request_id: str = Depends(get_request_id),
+) -> QuickQuestionAnswerOut:
+    trip = get_authorised_trip(trip_id, current_user, db, request_id)
+    assigned_stop_id = _get_parent_assigned_stop_id(
+        db, parent_user_id=current_user.id, schedule_id=trip.schedule_id
+    )
+    state = build_smart_journey(db, trip=trip, assigned_stop_id=assigned_stop_id)
+    return answer_quick_question(
+        intent=intent,
+        journey=state.journey,
+        route_points=state.route_points,
+        assistant=state.assistant,
+    )
+
+
 def _format_sse(event_name: str, data: dict) -> str:
     return f"event: {event_name}\ndata: {json.dumps(data)}\n\n"
 
@@ -426,6 +494,12 @@ async def stream_trip_updates(
         ).all()
     }
     initial_snap = _build_snapshot_dict(trip_id, db)
+    primary_stop_id = _get_parent_assigned_stop_id(
+        db, parent_user_id=user_id, schedule_id=trip.schedule_id
+    )
+    initial_journey = build_smart_journey(
+        db, trip=trip, assigned_stop_id=primary_stop_id
+    ).model_dump(mode="json")
     cached_etas = get_cached_trip_etas(trip_id)
     if cached_etas is not None:
         initial_etas = [
@@ -469,6 +543,7 @@ async def stream_trip_updates(
                 "status": TripStatus.ACTIVE.value,
                 "latest_gps": initial_snap,
                 "etas": initial_etas,
+                "journey": initial_journey,
                 "notifications": recent_notifs,
                 "server_time": datetime.now(timezone.utc).isoformat(),
             },
@@ -516,6 +591,21 @@ async def stream_trip_updates(
                             ):
                                 continue
                         yield _format_sse(ev_name, ev_data)
+                        if ev_name in ("gps_update", "eta_update", "freshness_update", "trip_status"):
+                            def _compute_j():
+                                if SessionLocal is None:
+                                    return None
+                                with SessionLocal() as jdb:
+                                    jtrip = jdb.scalar(select(Trip).where(Trip.id == trip_id))
+                                    if jtrip is None:
+                                        return None
+                                    return build_smart_journey(
+                                        jdb, trip=jtrip, assigned_stop_id=primary_stop_id
+                                    ).model_dump(mode="json")
+
+                            j_payload = await asyncio.to_thread(_compute_j)
+                            if j_payload is not None:
+                                yield _format_sse("journey_update", j_payload)
                         if ev_name == "trip_status" and ev_data.get("status") != "ACTIVE":
                             yield _format_sse(
                                 "stream_closed", {"reason": "trip_ended"}

@@ -27,9 +27,19 @@ function formatCountdownHms(totalSeconds: number): string {
 
 function formatClockTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString([], {
+  return new Date(iso).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
     hour: "2-digit",
     minute: "2-digit",
+  });
+}
+
+function formatClockWithSeconds(ms: number): string {
+  return new Date(ms).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
   });
 }
 
@@ -49,14 +59,14 @@ export default function ParentArrivalCard({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    if (!hasActiveTrip || tripCompleted || eta?.arrived) {
-      return;
-    }
     const id = setInterval(() => {
       setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(id);
-  }, [hasActiveTrip, tripCompleted, eta?.arrived]);
+  }, []);
+
+  const syncedNowMs = nowMs + clockOffsetMs;
+  const currentClockIst = formatClockWithSeconds(syncedNowMs);
 
   const effectiveSched = eta?.scheduled_arrival ?? scheduledArrival ?? null;
   const schedTimeText = formatClockTime(effectiveSched);
@@ -121,10 +131,7 @@ export default function ParentArrivalCard({
   const predictedIso = eta?.predicted_arrival ?? null;
   const remainingSec =
     predictedIso !== null
-      ? Math.max(
-          0,
-          (new Date(predictedIso).getTime() - (nowMs + clockOffsetMs)) / 1000
-        )
+      ? Math.max(0, (new Date(predictedIso).getTime() - syncedNowMs) / 1000)
       : null;
 
   const isUnavailable =
@@ -221,7 +228,16 @@ export default function ParentArrivalCard({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-xs sm:text-right">
+        <div className="grid grid-cols-3 gap-3 text-xs sm:text-right">
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <p className="text-slate-500">Current Time (IST)</p>
+            <p
+              data-testid="synced-current-time"
+              className="mt-0.5 font-mono font-semibold text-slate-900"
+            >
+              {currentClockIst}
+            </p>
+          </div>
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
             <p className="text-slate-500">Scheduled Pickup</p>
             <p className="mt-0.5 font-semibold text-slate-900">{schedTimeText}</p>

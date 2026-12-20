@@ -126,3 +126,9 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Events & Celery Outbox:** Added `celery-worker` and `celery-beat` (`celery==5.4.0`, `kombu==5.4.2`) for 5-second freshness monitoring and transactional outbox notification delivery with 5s/15s/30s retries.
 - **Parent & Admin Portals:** Added prominent `ParentArrivalCard` (`HH:MM:SS` countdown), `ParentNotificationCentre`, SSE `eta_update` / `notification_update`, and `/api/v1/admin/eta/overview`.
 - **Verification:** `30/30` backend `pytest` tests passed, `5/5` ML `pytest` tests passed, `tsc --noEmit` (`0` errors), `npm run lint` (`0` errors/warnings), and all 6 Docker services running.
+
+
+## Enhancement E1: Intelligent Journey Engine
+
+- **Route Landmarks (26th Table):** Added `route_landmarks` (`d6e7f8a9b0c1`) with 2 synthetic demonstration landmarks per route, strictly separated from `RouteStop` and ML targets.
+- **Intelligent Journey Engine & Assistant:** Added `SmartJourneyResponse` (`/api/v1/parent/trips/{trip_id}/journey`), deterministic `JourneyAssistant` (`/assistant/ask` with 7 quick intents + Tamil keys), SSE `journey_update`, synchronized IST current time (`HH:MM:SS`), and a minimal `Live Map` / `Journey View` toggle on `/parent`.

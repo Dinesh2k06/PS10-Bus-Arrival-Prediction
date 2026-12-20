@@ -227,3 +227,33 @@ class StudentAssignment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     student: Mapped["Student"] = relationship("Student")
     schedule: Mapped["Schedule"] = relationship("Schedule", overlaps="student")
     stop: Mapped["Stop"] = relationship("Stop", overlaps="schedule,student")
+
+
+class RouteLandmark(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "route_landmarks"
+    __table_args__ = (
+        UniqueConstraint(
+            "route_id", "direction", "display_order", name="uq_route_landmarks_order"
+        ),
+        Index("ix_route_landmarks_route_dir", "route_id", "direction"),
+    )
+
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("schools.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    route_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("routes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    direction: Mapped[str] = mapped_column(String(16), default="BOTH", nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    landmark_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    distance_along_route_m: Mapped[float] = mapped_column(Float, nullable=False)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

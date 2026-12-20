@@ -114,6 +114,82 @@ export interface AdminEtaOverview {
   }>;
 }
 
+export type AssistantQuickIntent =
+  | "WHERE_IS_MY_BUS"
+  | "WHEN_WILL_IT_ARRIVE"
+  | "WHY_IS_IT_LATE"
+  | "WHEN_SHOULD_I_GET_READY"
+  | "WHY_IS_LOCATION_NOT_UPDATING"
+  | "HAS_BUS_ARRIVED"
+  | "WHAT_IS_NEXT_STOP";
+
+export interface JourneyPointItem {
+  point_id: string;
+  point_type: "ORIGIN" | "PASSENGER_STOP" | "LANDMARK" | "DESTINATION";
+  display_name: string;
+  distance_along_route_m: number;
+  scheduled_arrival?: string | null;
+  predicted_arrival?: string | null;
+  actual_arrival?: string | null;
+  status: "UPCOMING" | "PASSED" | "ARRIVED" | "SKIPPED" | "UNKNOWN";
+  is_assigned_stop: boolean;
+}
+
+export interface JourneyAssistantInfo {
+  status_code: string;
+  message_key: string;
+  tamil_message_key: string;
+  assistant_message: string;
+  reason_code: string;
+  updated_at: string;
+  gps_freshness: string;
+  is_delayed: boolean;
+  delay_minutes?: number | null;
+  prediction_available: boolean;
+}
+
+export interface SmartJourneyResponse {
+  journey: {
+    trip_id: string;
+    bus_id: string;
+    bus_code: string;
+    route_code: string;
+    route_name: string;
+    journey_type: "MORNING_PICKUP" | "EVENING_DROPOFF";
+    simulation_mode: string;
+    trip_status: string;
+    origin: string;
+    destination: string;
+    progress_percent: number;
+    total_distance_m: number;
+    distance_travelled_m: number;
+    current_segment: number;
+    current_speed_kmh?: number | null;
+    recent_avg_speed_kmh?: number | null;
+    last_gps_timestamp?: string | null;
+    gps_freshness: string;
+    assigned_stop_id?: string | null;
+    remaining_distance_m?: number | null;
+    stops_before_assigned_stop?: number | null;
+    next_stop?: string | null;
+    last_verified_stop?: string | null;
+    last_passed_landmark?: string | null;
+    next_landmark?: string | null;
+    prediction_revision: string;
+  };
+  route_points: JourneyPointItem[];
+  assistant: JourneyAssistantInfo;
+  server_time: string;
+}
+
+export interface QuickQuestionAnswer {
+  intent: AssistantQuickIntent;
+  answer: string;
+  message_key: string;
+  tamil_message_key: string;
+  updated_at: string;
+}
+
 const LAST_REFRESH_TS_KEY = "ps10_last_auth_refresh_ms";
 const AUTH_NO_REFRESH_PATHS = new Set([
   "/api/v1/auth/login",

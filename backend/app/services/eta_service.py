@@ -296,7 +296,16 @@ def compute_and_store_trip_etas(
             baseline_secs.append(None)
             continue
 
-        wp_idx = min(max(0, ts.stop_sequence - 1), len(cum_m) - 1)
+        stop_obj = stop_map.get(ts.stop_id)
+        if stop_obj is not None and waypoints:
+            wp_idx = min(
+                range(len(waypoints)),
+                key=lambda i: haversine_km(
+                    stop_obj.latitude, stop_obj.longitude, waypoints[i][0], waypoints[i][1]
+                ),
+            )
+        else:
+            wp_idx = min(max(0, ts.stop_sequence - 1), len(cum_m) - 1)
         target_stop_dist_m = cum_m[wp_idx]
 
         if freshness == GpsFreshness.LIVE and predictor is not None:

@@ -42,3 +42,8 @@
 
 - **Key Concepts Applied:** Training-serving parity (`build_runtime_feature_row`), observation-anchored ETA fallback, geofence + two-observation arrival verification, transactional outbox with `SKIP LOCKED` + exponential retry (`5s`, `15s`, `30s`), and idempotent logical event keys (`uq_events_logical_id`, `uq_notifications_event_recipient`).
 - **Verification:** `30/30` backend tests, `5/5` ML tests, frontend TypeScript/ESLint/build, and all 6 Docker services (`postgres`, `redis`, `backend`, `frontend`, `celery-worker`, `celery-beat`) verified.
+
+
+## Enhancement E1: Intelligent Journey Engine & Smart Linear Tracking (2026-12-20)
+
+- **Key Concepts Applied:** Directional route projection with backward-jump continuity (`300m` tolerance), separation of non-dwell `route_landmarks` from ML-targeted `route_stops`, deterministic rule-based assistant state machine with GPS freshness gating, and client-side IST clock synchronization (`Date.now() + clockOffsetMs`).

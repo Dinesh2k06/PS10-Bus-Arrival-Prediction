@@ -39,8 +39,10 @@ def _build_route_geom_lookup(
         total_m = cum_m[-1]
         lookup[(str(rcode), "MORNING")] = (pts, cum_m)
 
-        rev_pts = list(reversed(pts))
-        rev_cum = [total_m - d for d in reversed(cum_m)]
+        base_pts = pts[1:] if len(pts) >= 7 else pts
+        base_cum = cum_m[1:] if len(cum_m) >= 7 else cum_m
+        rev_pts = list(reversed(base_pts))
+        rev_cum = [total_m - d for d in reversed(base_cum)]
         lookup[(str(rcode), "EVENING")] = (rev_pts, rev_cum)
     return lookup
 
@@ -233,10 +235,11 @@ def build_features(raw_dir: Path, processed_dir: Path) -> dict[str, int]:
             {
                 "stop_id": r["stop_id"],
                 "stop_order": int(r["stop_order"]),
-                "stop_dist_m": cum_m[int(r["stop_order"]) - 1],
+                "wp_idx": wp_k,
+                "stop_dist_m": cum_m[wp_k],
                 "actual_arr_dt": pd.to_datetime(r["actual_arrival"], utc=True),
             }
-            for _, r in t_arr.iterrows()
+            for wp_k, (_, r) in enumerate(t_arr.iterrows())
         ]
         # Scheduled total trip duration (5 intervals * 7 min = 2100s)
         sched_total_sec = 2100.0
@@ -275,7 +278,7 @@ def build_features(raw_dir: Path, processed_dir: Path) -> dict[str, int]:
             sched_dev_sec = obs_from_sched - expected_elapsed_at_pos
 
             for stop_rec in arr_records:
-                if stop_rec["stop_order"] <= 1:
+                if stop_rec["wp_idx"] == 0:
                     continue
                 if stop_rec["stop_dist_m"] <= bus_progress_m + 5.0:
                     continue

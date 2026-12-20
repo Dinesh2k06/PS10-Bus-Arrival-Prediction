@@ -298,3 +298,106 @@ def test_parent_journey_api_and_cross_parent_isolation(
         actor_user_id=None,
         request_id="cleanup-e1-api",
     )
+
+
+def test_morning_depot_school_destination_v2_and_evening_preserved(
+    db_session: Session,
+) -> None:
+    from pathlib import Path
+    from app.ml.runtime_service import RuntimeMlService
+    from app.simulator.engine import GpsSimulationEngine
+
+    # Verify V2 model artifacts load cleanly
+    v2_svc = RuntimeMlService()
+    assert v2_svc.initialize(Path("/app/artifacts/models_v2")) is True
+    assert v2_svc.model_version == "v2.0.0-e1.1"
+
+    sched_am = db_session.scalar(
+        select(Schedule).where(Schedule.schedule_code == "SCH-AM-01")
+    )
+    depot = db_session.scalar(select(Stop).where(Stop.stop_code == "STP-DEPOT"))
+    stop1 = db_session.scalar(select(Stop).where(Stop.stop_code == "STP-01-1"))
+    school_stop = db_session.scalar(select(Stop).where(Stop.stop_code == "STP-SCHOOL"))
+    assert sched_am is not None and depot is not None and stop1 is not None and school_stop is not None
+    assert (depot.latitude, depot.longitude) != (stop1.latitude, stop1.longitude)
+
+    db_session.query(GpsRecord).delete()
+    db_session.query(Trip).delete()
+    db_session.commit()
+
+    am_trip = create_trip_from_schedule(
+        db_session,
+        school_id=sched_am.school_id,
+        schedule_id=sched_am.id,
+        service_date=date(2026, 12, 20),
+        actor_user_id=None,
+        request_id="test-v2-am",
+        auto_start=True,
+        simulation_mode="DEMONSTRATION",
+    )
+    engine = GpsSimulationEngine(seed=42)
+    sim_state = engine.attach_active_trip(db_session, am_trip)
+    # Morning bus physically starts at Depot, not Stop 1
+    assert abs(sim_state.latitude - depot.latitude) < 1e-5
+    assert abs(sim_state.longitude - depot.longitude) < 1e-5
+    assert len(sim_state.waypoints) == 7
+
+    # Advance 10s from Depot towards Stop 1
+    obs1 = engine.advance_bus(am_trip.bus_id, dt_seconds=10.0, now=datetime.now(timezone.utc))
+    assert obs1 is not None
+    assert (obs1.latitude, obs1.longitude) != (depot.latitude, depot.longitude)
+
+    am_journey = build_smart_journey(
+        db_session, trip=am_trip, assigned_stop_id=stop1.id
+    )
+    assert am_journey.journey.origin == "Coimbatore Central Bus Depot (Synthetic Origin)"
+    assert am_journey.journey.destination == "Coimbatore Synthetic Academy Campus"
+    passenger_pts = [p for p in am_journey.route_points if p.point_type == "PASSENGER_STOP"]
+    landmark_pts = [p for p in am_journey.route_points if p.point_type == "LANDMARK"]
+    assert len(passenger_pts) == 5
+    assert len(landmark_pts) == 2
+    assert any(p.is_assigned_stop for p in passenger_pts)
+
+    # Morning TripStop includes School (seq 6) so school arrival is verified before completion
+    am_stops = db_session.scalars(
+        select(TripStop)
+        .where(TripStop.trip_id == am_trip.id)
+        .order_by(TripStop.stop_sequence.asc())
+    ).all()
+    assert len(am_stops) == 6
+    assert am_stops[-1].stop_id == school_stop.id
+
+    transition_trip_status(
+        db_session,
+        trip=am_trip,
+        new_status=TripStatus.CANCELLED,
+        actor_user_id=None,
+        request_id="cleanup-v2-am",
+    )
+
+    # Evening preserves School -> Stop5..Stop1 (6 waypoints, excluding Depot)
+    sched_pm = db_session.scalar(
+        select(Schedule).where(Schedule.schedule_code == "SCH-PM-01")
+    )
+    assert sched_pm is not None
+    pm_trip = create_trip_from_schedule(
+        db_session,
+        school_id=sched_pm.school_id,
+        schedule_id=sched_pm.id,
+        service_date=date(2026, 12, 20),
+        actor_user_id=None,
+        request_id="test-v2-pm",
+        auto_start=True,
+        simulation_mode="DEMONSTRATION",
+    )
+    pm_state = engine.attach_active_trip(db_session, pm_trip)
+    assert len(pm_state.waypoints) == 6
+    assert abs(pm_state.latitude - school_stop.latitude) < 1e-5
+    assert abs(pm_state.longitude - school_stop.longitude) < 1e-5
+    transition_trip_status(
+        db_session,
+        trip=pm_trip,
+        new_status=TripStatus.CANCELLED,
+        actor_user_id=None,
+        request_id="cleanup-v2-pm",
+    )

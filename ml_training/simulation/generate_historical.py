@@ -26,6 +26,7 @@ from app.services.geo import haversine_km, interpolate_point  # noqa: E402
 from ml_training.config import DATA_RAW_DIR, PipelineConfig  # noqa: E402
 
 SCHOOL_COORD = (11.0168, 76.9558)
+DEPOT_COORD = (11.0285, 76.9515)
 IST = ZoneInfo("Asia/Kolkata")
 
 SPEED_RANGES = {
@@ -46,7 +47,9 @@ def _last_n_weekdays(end_date: date, n: int) -> list[date]:
     return days
 
 
-def _build_static_tables() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+def _build_static_tables(
+    route_version: str = "v1",
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
     routes_rows = []
     stops_rows = []
     geom_rows = []
@@ -55,9 +58,12 @@ def _build_static_tables() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, di
     for r_idx, rdef in enumerate(SYNTHETIC_ROUTES):
         rcode = rdef["code"]
         route_id = f"route-{r_idx + 1:02d}"
-        pts: list[tuple[float, float]] = [
-            (s[2], s[3]) for s in rdef["stops"]
-        ] + [SCHOOL_COORD]
+        if route_version == "v2":
+            pts: list[tuple[float, float]] = (
+                [DEPOT_COORD] + [(s[2], s[3]) for s in rdef["stops"]] + [SCHOOL_COORD]
+            )
+        else:
+            pts = [(s[2], s[3]) for s in rdef["stops"]] + [SCHOOL_COORD]
 
         cum_dist = [0.0]
         for i in range(len(pts) - 1):
@@ -74,6 +80,21 @@ def _build_static_tables() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, di
         )
 
         stop_ids = []
+        if route_version == "v2":
+            depot_sid = f"stop-{rcode.lower()}-depot"
+            stop_ids.append(depot_sid)
+            stops_rows.append(
+                {
+                    "stop_id": depot_sid,
+                    "route_id": route_id,
+                    "route_code": rcode,
+                    "stop_order": 0,
+                    "stop_name": "Coimbatore Central Bus Depot (Synthetic Origin)",
+                    "latitude": DEPOT_COORD[0],
+                    "longitude": DEPOT_COORD[1],
+                    "stop_type": "DEPOT",
+                }
+            )
         for s_idx, (scode, sname, lat, lon) in enumerate(rdef["stops"], start=1):
             sid = f"stop-{rcode.lower()}-{s_idx}"
             stop_ids.append(sid)
@@ -142,7 +163,9 @@ def generate_historical_datasets(
     rng = random.Random(cfg.seed)
     np_rng = np.random.default_rng(cfg.seed)
 
-    routes_df, stops_df, geom_df, route_specs = _build_static_tables()
+    routes_df, stops_df, geom_df, route_specs = _build_static_tables(
+        route_version=cfg.route_version
+    )
     operating_days = _last_n_weekdays(end_date, cfg.operating_days)
 
     trips_rows: list[dict] = []
@@ -169,13 +192,19 @@ def generate_historical_datasets(
                 base_waypoints = list(spec["waypoints"])
                 base_stop_ids = list(spec["stop_ids"])
                 if direction == "EVENING":
-                    waypoints = list(reversed(base_waypoints))
-                    stop_ids = list(reversed(base_stop_ids))
+                    if cfg.route_version == "v2":
+                        # Evening preserves School -> Stop5..Stop1 (excluding Morning Depot)
+                        waypoints = list(reversed(base_waypoints[1:]))
+                        stop_ids = list(reversed(base_stop_ids[1:]))
+                    else:
+                        waypoints = list(reversed(base_waypoints))
+                        stop_ids = list(reversed(base_stop_ids))
                     sched_dep_local = datetime.combine(op_date, time(15, 30), tzinfo=IST)
                 else:
                     waypoints = base_waypoints
                     stop_ids = base_stop_ids
-                    sched_dep_local = datetime.combine(op_date, time(7, 15), tzinfo=IST)
+                    dep_t = time(7, 5) if cfg.route_version == "v2" else time(7, 15)
+                    sched_dep_local = datetime.combine(op_date, dep_t, tzinfo=IST)
 
                 sched_dep_utc = sched_dep_local.astimezone(timezone.utc)
                 dep_delay_sec = rng.uniform(

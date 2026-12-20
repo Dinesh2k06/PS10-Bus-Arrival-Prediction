@@ -18,7 +18,7 @@ else:
         sys.path.insert(0, str(ROOT_DIR / "backend"))
 
 from app.core.database import SessionLocal  # noqa: E402
-from app.models import ModelVersion, Route, RouteStop, SegmentStatistic  # noqa: E402
+from app.models import ModelVersion, Route, RouteStop, SegmentStatistic, Stop  # noqa: E402
 
 
 def register_artifacts(
@@ -75,7 +75,9 @@ def register_artifacts(
             mv.test_mae_min = test_mae_min
             mv.trained_at = trained_at
 
-        # 2. Build route_code -> ordered stop_ids lookup
+        # 2. Build route_code -> ordered stop_ids lookup (supports V1 6-pt & V2 7-pt)
+        depot_stop = db.scalar(select(Stop).where(Stop.stop_code == "STP-DEPOT"))
+        school_stop = db.scalar(select(Stop).where(Stop.stop_code == "STP-SCHOOL"))
         routes = db.scalars(select(Route)).all()
         route_lookup: dict[str, tuple] = {}
         for r in routes:
@@ -84,7 +86,8 @@ def register_artifacts(
                 .where(RouteStop.route_id == r.id)
                 .order_by(RouteStop.stop_sequence.asc())
             ).all()
-            route_lookup[r.route_code] = (r.id, [rs.stop_id for rs in ordered_rs])
+            pickup_ids = [rs.stop_id for rs in ordered_rs]
+            route_lookup[r.route_code] = (r.id, pickup_ids)
 
         # 3. Upsert SegmentStatistic rows for exact 4-part keys (route|dir|seg_idx|tod)
         for key, stats in seg_stats.items():
@@ -95,8 +98,17 @@ def register_artifacts(
             if route_code not in route_lookup or not seg_idx_str.isdigit():
                 continue
 
-            route_id, stop_ids = route_lookup[route_code]
-            ordered = stop_ids if direction == "MORNING" else list(reversed(stop_ids))
+            route_id, pickup_ids = route_lookup[route_code]
+            if direction == "MORNING":
+                ordered = (
+                    ([depot_stop.id] if depot_stop else [])
+                    + pickup_ids
+                    + ([school_stop.id] if school_stop else [])
+                )
+            else:
+                ordered = ([school_stop.id] if school_stop else []) + list(
+                    reversed(pickup_ids)
+                )
             seg_idx = int(seg_idx_str)
             if seg_idx < 0 or seg_idx + 1 >= len(ordered):
                 continue

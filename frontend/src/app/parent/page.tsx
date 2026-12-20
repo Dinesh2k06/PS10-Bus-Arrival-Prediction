@@ -622,8 +622,18 @@ export default function ParentPage() {
                 />
               )}
 
-              {trackingView === "LINEAR" && liveJourney ? (
-                <SmartJourneyView data={liveJourney} />
+              {trackingView === "LINEAR" ? (
+                liveJourney ? (
+                  <SmartJourneyView data={liveJourney} />
+                ) : journeyQuery.isError ? (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                    Unable to load Smart Journey View right now.
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+                    Loading Smart Journey View...
+                  </div>
+                )
               ) : (
                 <LiveBusMap context={tripCtx} latestGps={liveGps} />
               )}

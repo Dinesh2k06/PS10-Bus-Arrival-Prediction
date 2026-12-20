@@ -37,6 +37,17 @@ def interpolate_point(
     return (lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t)
 
 
+def get_directional_geometry_points(geometry_points: list, shift: object) -> list:
+    """Return ordered RouteGeometry points for MORNING (Depot->Stops->School) or EVENING (School->Stops)."""
+    ordered = sorted(geometry_points, key=lambda g: g.point_sequence)
+    shift_val = getattr(shift, "value", str(shift))
+    if shift_val == "EVENING":
+        # Exclude morning Depot (index 0) when 7-point V2 geometry is present; preserve evening route
+        base = ordered[1:] if len(ordered) >= 7 else ordered
+        return list(reversed(base))
+    return ordered
+
+
 def compute_freshness(
     last_recorded_at: datetime | None, now: datetime | None = None
 ) -> tuple[GpsFreshness, float | None]:

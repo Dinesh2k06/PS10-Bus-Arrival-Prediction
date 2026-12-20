@@ -16,6 +16,7 @@ class PipelineConfig:
     seed: int = 42
     num_buses: int = 5
     operating_days: int = 50
+    route_version: str = "v1"
     train_trips: int = 350
     val_trips: int = 75
     test_trips: int = 75

@@ -1,0 +1,45 @@
+{
+  "trips_total": 500,
+  "trips_per_bus": {
+    "BUS-01": 100,
+    "BUS-02": 100,
+    "BUS-03": 100,
+    "BUS-04": 100,
+    "BUS-05": 100
+  },
+  "trips_per_direction": {
+    "EVENING": 250,
+    "MORNING": 250
+  },
+  "traffic_distribution": {
+    "HEAVY": 94,
+    "MODERATE": 165,
+    "NORMAL": 241
+  },
+  "duration_min": {
+    "mean": 67.84,
+    "median": 55.5,
+    "min": 22.33,
+    "max": 298.83
+  },
+  "gps_obs_per_trip": {
+    "mean": 374.53,
+    "min": 1,
+    "max": 1693
+  },
+  "speed_kmh_mean": 15.32,
+  "dwell_sec_mean": 79.96,
+  "departure_delay_min_mean": 5.04,
+  "validation_summary": {
+    "raw_gps_count": 197196,
+    "missing_values_count": 0,
+    "duplicate_count": 3842,
+    "invalid_bounds_or_speed_count": 1485,
+    "implausible_jump_count": 4603,
+    "quarantined_total": 6088,
+    "accepted_gps_count": 187266,
+    "valid_late_count": 9434,
+    "total_trips": 500,
+    "total_stop_arrivals": 3250
+  }
+}

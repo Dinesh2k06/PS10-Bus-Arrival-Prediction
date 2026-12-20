@@ -1,0 +1,47 @@
+{
+  "model_version": "v2.0.0-e1.1",
+  "dataset_version": "v2",
+  "route_config_version": "v2",
+  "trained_at": "2026-12-20T16:43:49.696008+00:00",
+  "random_seed": 42,
+  "training_duration_sec": 18.44,
+  "row_counts": {
+    "train": 461029,
+    "val": 96204,
+    "test": 95203
+  },
+  "num_features": 14,
+  "hyperparameters": {
+    "n_estimators": 800,
+    "learning_rate": 0.04,
+    "num_leaves": 24,
+    "max_depth": 6,
+    "min_child_samples": 50,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_alpha": 0.5,
+    "reg_lambda": 2.0
+  },
+  "best_iteration": 323,
+  "val_mae_minutes": 7.6985,
+  "split_counts": {
+    "train": 350,
+    "val": 75,
+    "test": 75,
+    "total": 500
+  },
+  "dependency_versions": {
+    "python": "3.10.0",
+    "numpy": "1.26.4",
+    "pandas": "2.2.3",
+    "scikit_learn": "1.6.1",
+    "lightgbm": "4.6.0",
+    "joblib": "1.4.2"
+  },
+  "checksums": {
+    "lgbm_eta_model.txt": "74cf18ab5bdbc97bae86cbaa7eeaf22fa400691834b411704f0e3d8b8a4763ae",
+    "lgbm_eta_model.joblib": "8815fc919d120159260f46ab0de99e1dcb36da476128db56eb286a3aa583d369",
+    "feature_schema.json": "9b37cb06c22d7224925a007032fe204f3e63f5c5b22f60dc184f444199d230fb",
+    "segment_statistics.json": "664f1d72d733b64939d00d0a446fb649521a814a4fad829b47ead659392ae105"
+  }
+}

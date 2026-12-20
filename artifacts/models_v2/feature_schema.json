@@ -1,0 +1,34 @@
+{
+  "feature_columns": [
+    "remaining_distance_m",
+    "current_speed_kmh",
+    "recent_avg_speed_kmh",
+    "hist_segment_speed_kmh",
+    "hist_remaining_segment_time_sec",
+    "current_segment_idx",
+    "target_stop_order",
+    "remaining_stops",
+    "elapsed_trip_seconds",
+    "hour_of_day",
+    "day_of_week",
+    "schedule_deviation_sec",
+    "route_code_idx",
+    "direction_idx"
+  ],
+  "categorical_features": [
+    "route_code_idx",
+    "direction_idx"
+  ],
+  "route_code_to_idx": {
+    "RT-01": 0,
+    "RT-02": 1,
+    "RT-03": 2,
+    "RT-04": 3,
+    "RT-05": 4
+  },
+  "direction_to_idx": {
+    "MORNING": 0,
+    "EVENING": 1
+  },
+  "target_column": "target_remaining_time_seconds"
+}

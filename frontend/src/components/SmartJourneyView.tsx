@@ -15,6 +15,19 @@ function fmtIst(iso: string | null | undefined): string {
   });
 }
 
+function pointIcon(type: SmartJourneyResponse["route_points"][number]["point_type"]): string {
+  switch (type) {
+    case "ORIGIN":
+      return "🏁";
+    case "PASSENGER_STOP":
+      return "🚏";
+    case "LANDMARK":
+      return "📍";
+    case "DESTINATION":
+      return "🏫";
+  }
+}
+
 export default function SmartJourneyView({ data }: SmartJourneyViewProps) {
   const { journey, route_points: points } = data;
   const isStale = journey.gps_freshness !== "LIVE";
@@ -41,15 +54,33 @@ export default function SmartJourneyView({ data }: SmartJourneyViewProps) {
         </div>
       </div>
 
+      <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div
+          className="h-full rounded-full bg-emerald-500 transition-all"
+          style={{ width: `${Math.min(100, Math.max(0, journey.progress_percent))}%` }}
+        />
+      </div>
+
+      <p className="mb-3 text-[11px] text-slate-600">
+        Last verified GPS:{" "}
+        <span className="font-medium text-slate-800">
+          {journey.last_gps_timestamp ? fmtIst(journey.last_gps_timestamp) : "Waiting"}
+        </span>{" "}
+        · {points.filter((p) => p.point_type === "PASSENGER_STOP").length} passenger stops ·{" "}
+        {points.filter((p) => p.point_type === "LANDMARK").length} landmarks
+      </p>
+
       <ol className="relative space-y-3 border-l-2 border-slate-300 pl-5">
         {points.map((pt, idx) => {
           const isCompleted =
             pt.status === "ARRIVED" || pt.status === "PASSED";
           const nextPt = points[idx + 1];
+          const isLast = idx === points.length - 1;
           const busBetweenHereAndNext =
-            nextPt &&
-            journey.distance_travelled_m >= pt.distance_along_route_m &&
-            journey.distance_travelled_m < nextPt.distance_along_route_m;
+            (nextPt &&
+              journey.distance_travelled_m >= pt.distance_along_route_m &&
+              journey.distance_travelled_m < nextPt.distance_along_route_m) ||
+            (isLast && journey.distance_travelled_m >= pt.distance_along_route_m);
 
           return (
             <li key={pt.point_id} className="relative">
@@ -73,6 +104,7 @@ export default function SmartJourneyView({ data }: SmartJourneyViewProps) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
+                    <span aria-hidden="true">{pointIcon(pt.point_type)}</span>
                     <span className="text-[10px] font-semibold text-slate-500 uppercase">
                       {pt.point_type.replace("_", " ")}
                     </span>
@@ -86,7 +118,7 @@ export default function SmartJourneyView({ data }: SmartJourneyViewProps) {
                     )}
                   </div>
                   <span className="font-medium text-slate-600">
-                    {pt.status}
+                    {(pt.distance_along_route_m / 1000).toFixed(2)} km · {pt.status}
                   </span>
                 </div>
 

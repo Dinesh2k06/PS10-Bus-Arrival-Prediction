@@ -20,7 +20,11 @@ from app.models import (
     TripStatus,
 )
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
-from app.services.geo import haversine_km, interpolate_point
+from app.services.geo import (
+    get_directional_geometry_points,
+    haversine_km,
+    interpolate_point,
+)
 from app.services.gps_ingest import ingest_gps_observation
 from app.services.trip_service import transition_trip_status
 
@@ -108,13 +112,10 @@ class GpsSimulationEngine:
         if schedule is None or not schedule.route.geometry_points:
             raise ValueError("Schedule route geometry is missing")
 
-        geom_pts = sorted(
-            schedule.route.geometry_points, key=lambda g: g.point_sequence
+        geom_pts = get_directional_geometry_points(
+            schedule.route.geometry_points, schedule.shift
         )
         waypoints = [(g.latitude, g.longitude) for g in geom_pts]
-
-        if schedule.shift == ShiftType.EVENING:
-            waypoints = list(reversed(waypoints))
 
         # Every intermediate waypoint except start/end represents a stop for dwell
         stop_indices = set(range(1, max(1, len(waypoints) - 1)))

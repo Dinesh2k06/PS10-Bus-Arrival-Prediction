@@ -47,3 +47,9 @@
 ## Enhancement E1: Intelligent Journey Engine & Smart Linear Tracking (2026-12-20)
 
 - **Key Concepts Applied:** Directional route projection with backward-jump continuity (`300m` tolerance), separation of non-dwell `route_landmarks` from ML-targeted `route_stops`, deterministic rule-based assistant state machine with GPS freshness gating, and client-side IST clock synchronization (`Date.now() + clockOffsetMs`).
+
+
+## Enhancement E1.1: Morning Depot, Smart Journey View & LightGBM V2 (2026-12-20)
+
+- **Key Lesson:** Changing route geometry (adding `STP-DEPOT` before Stop 1) shifts segment indices and cumulative distances, requiring a versioned V2 dataset and model (`v2.0.0-e1.1`) while archiving V1 (`v1.0.0-day4`) separately.
+- **Verification:** `40/40` automated tests (`35` backend + `5` ML), frontend TypeScript/ESLint/Docker build, and `/api/v1/health/ready` (`ml_model: up v2.0.0-e1.1`) verified.

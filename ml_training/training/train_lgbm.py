@@ -145,6 +145,8 @@ def train_lightgbm_model(
 
     metadata = {
         "model_version": cfg.model_version,
+        "dataset_version": cfg.route_version,
+        "route_config_version": cfg.route_version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "random_seed": cfg.seed,
         "training_duration_sec": train_duration_sec,

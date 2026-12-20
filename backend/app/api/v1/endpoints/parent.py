@@ -57,7 +57,7 @@ from app.schemas.portal import (
 )
 from app.services.assistant_service import answer_quick_question
 from app.services.eta_service import compute_and_store_trip_etas, get_cached_trip_etas
-from app.services.geo import compute_freshness
+from app.services.geo import compute_freshness, get_directional_geometry_points
 from app.services.gps_cache import get_latest_gps_with_fallback, trip_stream_channel
 from app.services.journey_service import build_smart_journey
 
@@ -282,9 +282,9 @@ def get_trip_context(
         ).all()
     )
 
-    geom_pts = sorted(schedule.route.geometry_points, key=lambda g: g.point_sequence)
-    if schedule.shift == ShiftType.EVENING:
-        geom_pts = list(reversed(geom_pts))
+    geom_pts = get_directional_geometry_points(
+        schedule.route.geometry_points, schedule.shift
+    )
 
     trip_stops = db.scalars(
         select(TripStop)

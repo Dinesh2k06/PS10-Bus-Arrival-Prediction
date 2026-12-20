@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 # Fixed seed for reproducible synthetic Coimbatore-area data
 SEED_VALUE = 42
+DEPOT_COORD = (11.0285, 76.9515)
 
 # Plausible synthetic Coimbatore-area route corridors (not verified real road routes)
 SYNTHETIC_ROUTES = [
@@ -123,7 +124,7 @@ def seed_database(db: Session) -> dict[str, int]:
         db.add(school)
         db.flush()
 
-    # 2. Fictional School Destination Stop
+    # 2. Fictional School Destination Stop & Central Bus Depot Origin
     school_stop = db.scalar(
         select(Stop).where(Stop.school_id == school.id, Stop.stop_code == "STP-SCHOOL")
     )
@@ -137,6 +138,21 @@ def seed_database(db: Session) -> dict[str, int]:
             is_school_stop=True,
         )
         db.add(school_stop)
+        db.flush()
+
+    depot_stop = db.scalar(
+        select(Stop).where(Stop.school_id == school.id, Stop.stop_code == "STP-DEPOT")
+    )
+    if depot_stop is None:
+        depot_stop = Stop(
+            school_id=school.id,
+            stop_code="STP-DEPOT",
+            name="Coimbatore Central Bus Depot (Synthetic Origin)",
+            latitude=DEPOT_COORD[0],
+            longitude=DEPOT_COORD[1],
+            is_school_stop=False,
+        )
+        db.add(depot_stop)
         db.flush()
 
     # 3. Synthetic Users (1 Admin + 3 Parents)
@@ -268,6 +284,26 @@ def seed_database(db: Session) -> dict[str, int]:
             db.add(route)
             db.flush()
 
+        from app.services.geo import haversine_km
+
+        waypoints = (
+            [DEPOT_COORD]
+            + [(s[2], s[3]) for s in route_def["stops"]]
+            + [(school_stop.latitude, school_stop.longitude)]
+        )
+        cum_m = [0.0]
+        for i in range(len(waypoints) - 1):
+            cum_m.append(
+                cum_m[-1]
+                + haversine_km(
+                    waypoints[i][0],
+                    waypoints[i][1],
+                    waypoints[i + 1][0],
+                    waypoints[i + 1][1],
+                )
+                * 1000.0
+            )
+
         route_stops_list: list[Stop] = []
         for seq, (stop_code, stop_name, lat, lon) in enumerate(route_def["stops"], start=1):
             stop = db.scalar(
@@ -286,6 +322,7 @@ def seed_database(db: Session) -> dict[str, int]:
                 db.flush()
             route_stops_list.append(stop)
 
+            dist_km = round(cum_m[seq] / 1000.0, 2)
             rs = db.scalar(
                 select(RouteStop).where(
                     RouteStop.route_id == route.id, RouteStop.stop_sequence == seq
@@ -297,49 +334,37 @@ def seed_database(db: Session) -> dict[str, int]:
                         route_id=route.id,
                         stop_id=stop.id,
                         stop_sequence=seq,
-                        distance_from_start_km=round((seq - 1) * 2.2, 2),
+                        distance_from_start_km=dist_km,
                     )
                 )
+            else:
+                rs.distance_from_start_km = dist_km
 
+        # Idempotently sync 7-point V2 RouteGeometry: [Depot, Stop1..5, School]
+        for pt_seq, (pt_lat, pt_lon) in enumerate(waypoints):
             geom = db.scalar(
                 select(RouteGeometry).where(
                     RouteGeometry.route_id == route.id,
-                    RouteGeometry.point_sequence == seq - 1,
+                    RouteGeometry.point_sequence == pt_seq,
                 )
             )
             if geom is None:
                 db.add(
                     RouteGeometry(
                         route_id=route.id,
-                        point_sequence=seq - 1,
-                        latitude=lat,
-                        longitude=lon,
+                        point_sequence=pt_seq,
+                        latitude=pt_lat,
+                        longitude=pt_lon,
                     )
                 )
-
-        # Append school destination as final geometry point
-        if (
-            db.scalar(
-                select(RouteGeometry).where(
-                    RouteGeometry.route_id == route.id,
-                    RouteGeometry.point_sequence == len(route_def["stops"]),
-                )
-            )
-            is None
-        ):
-            db.add(
-                RouteGeometry(
-                    route_id=route.id,
-                    point_sequence=len(route_def["stops"]),
-                    latitude=school_stop.latitude,
-                    longitude=school_stop.longitude,
-                )
-            )
+            else:
+                geom.latitude = pt_lat
+                geom.longitude = pt_lon
 
         first_stops.append(route_stops_list[0])
         bus = buses[idx]
 
-        # Morning Pickup Schedule
+        # Morning Pickup Schedule (Departs Depot at 07:05 IST -> Stop1..5 -> School at 07:50 IST)
         am_code = f"SCH-AM-0{idx + 1}"
         am_sched = db.scalar(
             select(Schedule).where(
@@ -353,7 +378,7 @@ def seed_database(db: Session) -> dict[str, int]:
                 route_id=route.id,
                 schedule_code=am_code,
                 shift=ShiftType.MORNING,
-                departure_time=time(7, 15),
+                departure_time=time(7, 5),
             )
             db.add(am_sched)
             db.flush()
@@ -364,6 +389,31 @@ def seed_database(db: Session) -> dict[str, int]:
                         stop_id=stop.id,
                         stop_sequence=seq,
                         planned_arrival_time=time(7, 15 + (seq - 1) * 7),
+                    )
+                )
+            db.add(
+                ScheduleStop(
+                    schedule_id=am_sched.id,
+                    stop_id=school_stop.id,
+                    stop_sequence=len(route_stops_list) + 1,
+                    planned_arrival_time=time(7, 50),
+                )
+            )
+        else:
+            am_sched.departure_time = time(7, 5)
+            school_ss = db.scalar(
+                select(ScheduleStop).where(
+                    ScheduleStop.schedule_id == am_sched.id,
+                    ScheduleStop.stop_id == school_stop.id,
+                )
+            )
+            if school_ss is None:
+                db.add(
+                    ScheduleStop(
+                        schedule_id=am_sched.id,
+                        stop_id=school_stop.id,
+                        stop_sequence=len(route_stops_list) + 1,
+                        planned_arrival_time=time(7, 50),
                     )
                 )
         morning_schedules.append(am_sched)
@@ -398,41 +448,25 @@ def seed_database(db: Session) -> dict[str, int]:
                 )
         evening_schedules.append(pm_sched)
 
-        # Synthetic Demonstration Landmarks (projected onto existing RouteGeometry)
-        from app.services.geo import haversine_km
-
-        waypoints = [(s[2], s[3]) for s in route_def["stops"]] + [
-            (school_stop.latitude, school_stop.longitude)
-        ]
-        cum_m = [0.0]
-        for i in range(len(waypoints) - 1):
-            cum_m.append(
-                cum_m[-1]
-                + haversine_km(
-                    waypoints[i][0],
-                    waypoints[i][1],
-                    waypoints[i + 1][0],
-                    waypoints[i + 1][1],
-                )
-                * 1000.0
-            )
+        # Synthetic Demonstration Landmarks (projected onto 7-point V2 RouteGeometry)
         landmark_specs = [
             (
                 1,
                 f"{route_def['code']} Junction (Synthetic Landmark)",
                 "JUNCTION",
-                (waypoints[1][0] + waypoints[2][0]) / 2.0,
-                (waypoints[1][1] + waypoints[2][1]) / 2.0,
+                (waypoints[2][0] + waypoints[3][0]) / 2.0,
+                (waypoints[2][1] + waypoints[3][1]) / 2.0,
             ),
             (
                 2,
                 f"{route_def['code']} Transit Point (Synthetic Landmark)",
                 "BUS_STAND",
-                (waypoints[3][0] + waypoints[4][0]) / 2.0,
-                (waypoints[3][1] + waypoints[4][1]) / 2.0,
+                (waypoints[4][0] + waypoints[5][0]) / 2.0,
+                (waypoints[4][1] + waypoints[5][1]) / 2.0,
             ),
         ]
         for disp_order, lm_name, lm_type, lm_lat, lm_lon in landmark_specs:
+            _, dist_m, _ = project_gps_onto_route(lm_lat, lm_lon, waypoints, cum_m)
             existing_lm = db.scalar(
                 select(RouteLandmark).where(
                     RouteLandmark.route_id == route.id,
@@ -441,7 +475,6 @@ def seed_database(db: Session) -> dict[str, int]:
                 )
             )
             if existing_lm is None:
-                _, dist_m, _ = project_gps_onto_route(lm_lat, lm_lon, waypoints, cum_m)
                 db.add(
                     RouteLandmark(
                         school_id=school.id,
@@ -456,6 +489,8 @@ def seed_database(db: Session) -> dict[str, int]:
                         is_active=True,
                     )
                 )
+            else:
+                existing_lm.distance_along_route_m = round(dist_m, 2)
 
     db.flush()
 

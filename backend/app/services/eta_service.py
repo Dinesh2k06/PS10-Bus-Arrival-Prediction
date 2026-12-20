@@ -30,7 +30,12 @@ from app.models import (
     TripStop,
 )
 from app.schemas.eta import StopEtaPrediction
-from app.services.geo import GpsFreshness, compute_freshness, haversine_km
+from app.services.geo import (
+    GpsFreshness,
+    compute_freshness,
+    get_directional_geometry_points,
+    haversine_km,
+)
 
 logger = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
@@ -86,10 +91,10 @@ def _store_cached_trip_etas(
 def _route_waypoints_and_distances(
     schedule: Schedule,
 ) -> tuple[list[tuple[float, float]], list[float], list[int]]:
-    geom_pts = sorted(schedule.route.geometry_points, key=lambda g: g.point_sequence)
+    geom_pts = get_directional_geometry_points(
+        schedule.route.geometry_points, schedule.shift
+    )
     waypoints = [(g.latitude, g.longitude) for g in geom_pts]
-    if schedule.shift == ShiftType.EVENING:
-        waypoints = list(reversed(waypoints))
     cum_m = [0.0]
     for i in range(len(waypoints) - 1):
         d_m = (

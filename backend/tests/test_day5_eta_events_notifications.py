@@ -55,7 +55,7 @@ def test_runtime_ml_loading_fallback_and_feature_parity() -> None:
     loaded = svc.initialize(Path(settings.ML_ARTIFACTS_DIR))
     assert loaded is True
     assert svc.is_ready is True
-    assert svc.model_version == "v1.0.0-day4"
+    assert svc.model_version == "v2.0.0-e1.1"
 
     bad_svc = RuntimeMlService()
     assert bad_svc.initialize(Path("/nonexistent/artifacts")) is False

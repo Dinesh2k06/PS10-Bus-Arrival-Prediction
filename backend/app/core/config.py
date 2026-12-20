@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     GPS_ARRIVAL_GEOFENCE_METERS: float = 50.0
     GPS_ARRIVAL_MAX_SPEED_KMH: float = 5.0
     DELAY_THRESHOLD_SECONDS: int = 300
-    ML_ARTIFACTS_DIR: str = "/app/artifacts/models"
+    ML_ARTIFACTS_DIR: str = "/app/artifacts/models_v2"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

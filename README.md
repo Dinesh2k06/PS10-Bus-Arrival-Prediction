@@ -132,3 +132,12 @@ An integrated web application providing school bus live tracking, stop-specific 
 
 - **Route Landmarks (26th Table):** Added `route_landmarks` (`d6e7f8a9b0c1`) with 2 synthetic demonstration landmarks per route, strictly separated from `RouteStop` and ML targets.
 - **Intelligent Journey Engine & Assistant:** Added `SmartJourneyResponse` (`/api/v1/parent/trips/{trip_id}/journey`), deterministic `JourneyAssistant` (`/assistant/ask` with 7 quick intents + Tamil keys), SSE `journey_update`, synchronized IST current time (`HH:MM:SS`), and a minimal `Live Map` / `Journey View` toggle on `/parent`.
+
+
+## Enhancement E1.1: Morning Depot, Smart Journey View Fix & LightGBM V2
+
+- **Morning Route Correction:** Added synthetic central depot `STP-DEPOT` (`11.0285, 76.9515`, departure `07:05 IST`) and explicit `STP-SCHOOL` destination (`07:50 IST`) to `SCH-AM-01..05`, while preserving `SCH-PM-01..05` (`School -> Stop 5..1`).
+- **ML Model V1 vs. V2:**
+  - **V1 (`v1.0.0-day4`, archived in `artifacts/models_v1/`, `reports/ml_v1/`):** Baseline `10.1341 min`, LightGBM `5.5977 min` (`44.76%` improvement).
+  - **V2 (`v2.0.0-e1.1`, active in `artifacts/models_v2/`, `reports/ml_v2/`):** 500 V2 trips (`197,196` GPS rows, `652,436` ML rows); Baseline `15.8406 min`, LightGBM `8.1930 min` (`48.28%` improvement).
+- **Verification:** `35/35` backend tests + `5/5` ML tests = `40/40` passed; `tsc --noEmit` (`0`), `npm run lint` (`0`), all 6 Docker services running.

@@ -32,7 +32,12 @@ from app.schemas.journey import (
 )
 from app.services.assistant_service import IST, build_journey_assistant
 from app.services.eta_service import compute_and_store_trip_etas, get_cached_trip_etas
-from app.services.geo import GpsFreshness, compute_freshness, haversine_km
+from app.services.geo import (
+    GpsFreshness,
+    compute_freshness,
+    get_directional_geometry_points,
+    haversine_km,
+)
 
 BACKWARD_JUMP_TOLERANCE_M = 300.0
 
@@ -40,10 +45,10 @@ BACKWARD_JUMP_TOLERANCE_M = 300.0
 def _directional_geometry(
     schedule: Schedule,
 ) -> tuple[list[tuple[float, float]], list[float]]:
-    geom_pts = sorted(schedule.route.geometry_points, key=lambda g: g.point_sequence)
+    geom_pts = get_directional_geometry_points(
+        schedule.route.geometry_points, schedule.shift
+    )
     waypoints = [(g.latitude, g.longitude) for g in geom_pts]
-    if schedule.shift == ShiftType.EVENING:
-        waypoints = list(reversed(waypoints))
     cum_m = [0.0]
     for i in range(len(waypoints) - 1):
         d_m = (
@@ -164,11 +169,7 @@ def build_smart_journey(
     # Origin & Destination labels
     if schedule.shift == ShiftType.MORNING:
         journey_type = "MORNING_PICKUP"
-        origin_name = (
-            stop_map[trip_stops[0].stop_id].name
-            if trip_stops and trip_stops[0].stop_id in stop_map
-            else "Route Origin"
-        )
+        origin_name = "Coimbatore Central Bus Depot (Synthetic Origin)"
         dest_name = "Coimbatore Synthetic Academy Campus"
     else:
         journey_type = "EVENING_DROPOFF"
@@ -200,6 +201,9 @@ def build_smart_journey(
 
     for idx, ts in enumerate(trip_stops):
         stop = stop_map.get(ts.stop_id)
+        if stop is not None and stop.is_school_stop and schedule.shift == ShiftType.MORNING:
+            # Morning school arrival is represented by the DESTINATION point below
+            continue
         stop_name = stop.name if stop else f"Stop {ts.stop_sequence}"
         dist_m = _match_stop_distance_m(stop, waypoints, cum_m, idx)
         eta = eta_by_stop.get(ts.stop_id)
@@ -258,10 +262,8 @@ def build_smart_journey(
     last_passed_lm: str | None = None
     next_lm: str | None = None
     for lm in landmarks:
-        lm_dist = (
-            lm.distance_along_route_m
-            if schedule.shift == ShiftType.MORNING
-            else max(0.0, total_dist_m - lm.distance_along_route_m)
+        _, lm_dist, _ = project_gps_onto_route(
+            lm.latitude, lm.longitude, waypoints, cum_m
         )
         if latest_gps is None:
             lm_status: PointStatus = "UNKNOWN"
@@ -283,14 +285,43 @@ def build_smart_journey(
             )
         )
 
+    school_trip_stop = (
+        next(
+            (
+                ts
+                for ts in trip_stops
+                if ts.stop_id in stop_map and stop_map[ts.stop_id].is_school_stop
+            ),
+            None,
+        )
+        if schedule.shift == ShiftType.MORNING
+        else None
+    )
     points.append(
         JourneyPointOut(
             point_id=f"dest-{trip.id}",
             point_type="DESTINATION",
             display_name=dest_name,
             distance_along_route_m=round(total_dist_m, 1),
-            actual_arrival=trip.completed_at,
-            status="ARRIVED" if trip.status.value == "COMPLETED" else "UPCOMING",
+            scheduled_arrival=school_trip_stop.scheduled_arrival_at
+            if school_trip_stop
+            else None,
+            predicted_arrival=(
+                eta_by_stop[school_trip_stop.stop_id].predicted_arrival
+                if school_trip_stop and school_trip_stop.stop_id in eta_by_stop
+                else None
+            ),
+            actual_arrival=(
+                school_trip_stop.actual_arrival_at
+                if school_trip_stop and school_trip_stop.actual_arrival_at
+                else trip.completed_at
+            ),
+            status="ARRIVED"
+            if (
+                trip.status.value == "COMPLETED"
+                or (school_trip_stop and school_trip_stop.actual_arrival_at is not None)
+            )
+            else "UPCOMING",
         )
     )
 

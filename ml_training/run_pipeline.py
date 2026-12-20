@@ -35,6 +35,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run full PS10 Day 4 ML pipeline")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--smoke", action="store_true", help="Run rapid 5-day smoke test")
+    parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument("--raw-dir", type=Path, default=None)
     parser.add_argument("--processed-dir", type=Path, default=None)
     parser.add_argument("--artifacts-dir", type=Path, default=None)
@@ -46,6 +47,11 @@ def main() -> None:
         processed_dir = args.processed_dir or (ROOT_DIR / "data" / "smoke" / "processed")
         artifacts_dir = args.artifacts_dir or (ROOT_DIR / "artifacts" / "smoke_models")
         reports_dir = args.reports_dir or (ROOT_DIR / "reports" / "ml_smoke")
+    elif args.version == "v2":
+        raw_dir = args.raw_dir or (ROOT_DIR / "data" / "v2" / "raw")
+        processed_dir = args.processed_dir or (ROOT_DIR / "data" / "v2" / "processed")
+        artifacts_dir = args.artifacts_dir or (ROOT_DIR / "artifacts" / "models_v2")
+        reports_dir = args.reports_dir or (ROOT_DIR / "reports" / "ml_v2")
     else:
         raw_dir = args.raw_dir or DATA_RAW_DIR
         processed_dir = args.processed_dir or DATA_PROCESSED_DIR
@@ -55,6 +61,8 @@ def main() -> None:
     cfg = PipelineConfig(
         seed=args.seed,
         operating_days=5 if args.smoke else 50,
+        route_version=args.version,
+        model_version="v2.0.0-e1.1" if args.version == "v2" else "v1.0.0-day4",
     )
 
     print("1/7 Generating synthetic historical trips...")

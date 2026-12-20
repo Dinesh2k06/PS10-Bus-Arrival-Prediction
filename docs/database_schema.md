@@ -109,3 +109,7 @@ erDiagram
 | `user_sessions` | Server-side refresh/session tracking & revocation | PK `id`; FK `user_id`; `refresh_token_hash` (unique), `csrf_token_hash`, `expires_at`, `revoked_at`. Retention: purge 30 days after expiry/revocation. |
 | `access_logs` | Security & resource-access audit trail | PK `id`; FK `school_id`, `actor_user_id` (nullable); `action`, `resource_type`, `resource_id`, `request_id`, `outcome`, `created_at`. Retention: 180 days (anonymised actor on deletion). |
 | `deletion_requests` | Parent personal-data deletion requests & admin review | PK `id`; FK `school_id`, `parent_user_id`, `reviewed_by_user_id`; `status` (`PENDING`/`APPROVED`/`REJECTED`/`COMPLETED`), `reason`, `review_notes`. Shared historical trip telemetry is never auto-deleted. |
+
+
+## Stage E3 Migration (`e7f8a9b0c1d2`)
+- Extended `notifications` table (26-table schema preserved) with nullable columns: `student_ids` (JSON), `student_names` (JSON), `bus_code` (VARCHAR(32)), `direction` (VARCHAR(16)), `stop_name` (VARCHAR(120)), `expected_arrival` (TIMESTAMPTZ), and `delay_minutes` (FLOAT).

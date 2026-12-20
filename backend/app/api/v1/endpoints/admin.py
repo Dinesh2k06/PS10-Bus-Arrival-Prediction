@@ -23,6 +23,7 @@ from app.models import (
     Stop,
     Student,
     StudentAssignment,
+    TripStatus,
     User,
 )
 from app.schemas.auth import AccessLogItem
@@ -38,6 +39,27 @@ from app.schemas.portal import (
     ScheduleStopUpdateRequest,
     StudentAssignmentOut,
     StudentSummaryOut,
+)
+
+from app.schemas.control_centre import (
+    AdminBusDetailResponse,
+    AdminRouteDetailOut,
+    AdminScheduleDetailOut,
+    AdminTripHistoryItem,
+    FleetOverviewResponse,
+    OfflineAnalyticsResponse,
+    OutboxRetryResponse,
+    RuntimeMonitoringResponse,
+)
+from app.services.admin_monitoring import (
+    get_admin_bus_detail,
+    get_fleet_overview,
+    get_offline_ai_analytics,
+    get_runtime_ai_monitoring,
+    list_admin_routes_detail,
+    list_admin_schedules_detail,
+    list_admin_trips,
+    retry_outbox_entry,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -603,3 +625,117 @@ def get_admin_eta_overview(
             for o in failed_outbox
         ],
     }
+
+
+@router.get(
+    "/fleet/overview",
+    response_model=FleetOverviewResponse,
+    summary="Fleet overview KPIs, all-bus live states, and recent events",
+)
+def admin_fleet_overview(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FleetOverviewResponse:
+    return get_fleet_overview(db, current_user.school_id)
+
+
+@router.get(
+    "/buses/{bus_id}/detail",
+    response_model=AdminBusDetailResponse,
+    summary="Detailed bus view with Smart Journey state and stop ETAs",
+)
+def admin_bus_detail(
+    bus_id: uuid.UUID,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> AdminBusDetailResponse:
+    return get_admin_bus_detail(db, current_user.school_id, bus_id)
+
+
+@router.get(
+    "/trips",
+    response_model=list[AdminTripHistoryItem],
+    summary="List active, scheduled, completed, and cancelled trips",
+)
+def admin_list_trips(
+    status_filter: TripStatus | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[AdminTripHistoryItem]:
+    return list_admin_trips(
+        db,
+        current_user.school_id,
+        status_filter=status_filter,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/routes/detail",
+    response_model=list[AdminRouteDetailOut],
+    summary="List routes with direction origins, stops, landmarks, and distances",
+)
+def admin_routes_detail(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[AdminRouteDetailOut]:
+    return list_admin_routes_detail(db, current_user.school_id)
+
+
+@router.get(
+    "/schedules/detail",
+    response_model=list[AdminScheduleDetailOut],
+    summary="List schedules with duration and depot-to-first-stop feasibility checks",
+)
+def admin_schedules_detail(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[AdminScheduleDetailOut]:
+    return list_admin_schedules_detail(db, current_user.school_id)
+
+
+@router.get(
+    "/ai/offline-analytics",
+    response_model=OfflineAnalyticsResponse,
+    summary="Offline ML evaluation metrics for V2 and preserved V1 models",
+)
+def admin_offline_analytics(
+    current_user: User = Depends(require_admin),
+) -> OfflineAnalyticsResponse:
+    return get_offline_ai_analytics()
+
+
+@router.get(
+    "/ai/runtime-monitoring",
+    response_model=RuntimeMonitoringResponse,
+    summary="Runtime prediction monitoring comparing persisted ETAs against verified arrivals",
+)
+def admin_runtime_monitoring(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> RuntimeMonitoringResponse:
+    return get_runtime_ai_monitoring(db, current_user.school_id)
+
+
+@router.post(
+    "/outbox/{outbox_id}/retry",
+    response_model=OutboxRetryResponse,
+    dependencies=[Depends(verify_csrf)],
+    summary="Audited, idempotent retry for a failed outbox delivery entry",
+)
+def admin_retry_outbox(
+    outbox_id: uuid.UUID,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+    request_id: str = Depends(get_request_id),
+) -> OutboxRetryResponse:
+    return retry_outbox_entry(
+        db,
+        school_id=current_user.school_id,
+        outbox_id=outbox_id,
+        actor_user_id=current_user.id,
+        request_id=request_id,
+    )

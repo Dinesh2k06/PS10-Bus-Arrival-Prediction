@@ -1,23 +1,85 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AlertTriangle,
+  BarChart3,
+  BellRing,
+  Bus,
+  CheckCircle2,
+  Clock,
+  RotateCcw,
+  ShieldAlert,
+  Upload,
+  XCircle,
+} from "lucide-react";
+import { AdminAppShell, type AdminSection } from "@/components/AdminAppShell";
+import SmartJourneyView from "@/components/SmartJourneyView";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  SkeletonBlock,
+  StatusBadge,
+} from "@/components/ui";
 import {
   apiFetch,
+  type AdminBusDetailResponse,
   type AdminEtaOverview,
-  type AdminSummary,
-  type BusItem,
+  type AdminRouteDetail,
+  type AdminScheduleDetail,
+  type AdminTripHistoryItem,
   type DeletionRequestItem,
-  type RouteItem,
+  type FleetOverviewResponse,
+  type OfflineAnalyticsResponse,
+  type RuntimeMonitoringResponse,
   type StudentAssignmentItem,
   type UserProfile,
 } from "@/lib/api-client";
+import { DICT } from "@/lib/i18n";
+
+const AdminFleetMap = dynamic(() => import("@/components/AdminFleetMap"), {
+  ssr: false,
+  loading: () => <SkeletonBlock className="h-[380px] w-full rounded-xl" />,
+});
+
+function fmtIstTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
 
 export default function AdminPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const t = DICT.en;
+
+  const [activeSection, setActiveSection] = useState<AdminSection>("fleet");
+  const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [routeFilter, setRouteFilter] = useState<string>("ALL");
+  const [tripStatusFilter, setTripStatusFilter] = useState<string>("ALL");
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  } | null>(null);
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [editingStop, setEditingStop] = useState<{
+    scheduleId: string;
+    stopId: string;
+    time: string;
+  } | null>(null);
 
   const meQuery = useQuery({
     queryKey: ["auth", "me"],
@@ -35,42 +97,90 @@ export default function AdminPage() {
 
   const isAdmin = meQuery.data?.role === "ADMIN";
 
-  const summaryQuery = useQuery({
-    queryKey: ["admin", "summary"],
-    queryFn: () => apiFetch<AdminSummary>("/api/v1/admin/summary"),
+  const fleetQuery = useQuery({
+    queryKey: ["admin", "fleet", "overview"],
+    queryFn: () => apiFetch<FleetOverviewResponse>("/api/v1/admin/fleet/overview"),
     enabled: isAdmin,
+    refetchInterval: 8000,
   });
 
-  const busesQuery = useQuery({
-    queryKey: ["admin", "buses"],
-    queryFn: () => apiFetch<BusItem[]>("/api/v1/admin/buses?limit=20"),
-    enabled: isAdmin,
+  useEffect(() => {
+    const buses = fleetQuery.data?.buses ?? [];
+    if (buses.length > 0 && !selectedBusId) {
+      const activeFirst = buses.find((b) => b.trip_id !== null) ?? buses[0];
+      setSelectedBusId(activeFirst.bus_id);
+    }
+  }, [fleetQuery.data, selectedBusId]);
+
+  const busDetailQuery = useQuery({
+    queryKey: ["admin", "bus", "detail", selectedBusId],
+    queryFn: () =>
+      apiFetch<AdminBusDetailResponse>(
+        `/api/v1/admin/buses/${selectedBusId}/detail`
+      ),
+    enabled: isAdmin && !!selectedBusId && activeSection === "fleet",
+    refetchInterval: 8000,
   });
 
-  const routesQuery = useQuery({
-    queryKey: ["admin", "routes"],
-    queryFn: () => apiFetch<RouteItem[]>("/api/v1/admin/routes?limit=20"),
-    enabled: isAdmin,
+  const tripsQuery = useQuery({
+    queryKey: ["admin", "trips", tripStatusFilter],
+    queryFn: () =>
+      apiFetch<AdminTripHistoryItem[]>(
+        tripStatusFilter === "ALL"
+          ? "/api/v1/admin/trips?limit=100"
+          : `/api/v1/admin/trips?status_filter=${tripStatusFilter}&limit=100`
+      ),
+    enabled: isAdmin && activeSection === "trips",
+  });
+
+  const routesDetailQuery = useQuery({
+    queryKey: ["admin", "routes", "detail"],
+    queryFn: () => apiFetch<AdminRouteDetail[]>("/api/v1/admin/routes/detail"),
+    enabled: isAdmin && (activeSection === "routes" || activeSection === "fleet"),
+  });
+
+  const schedulesDetailQuery = useQuery({
+    queryKey: ["admin", "schedules", "detail"],
+    queryFn: () =>
+      apiFetch<AdminScheduleDetail[]>("/api/v1/admin/schedules/detail"),
+    enabled: isAdmin && activeSection === "routes",
   });
 
   const assignmentsQuery = useQuery({
     queryKey: ["admin", "assignments"],
     queryFn: () =>
-      apiFetch<StudentAssignmentItem[]>("/api/v1/admin/assignments?limit=20"),
-    enabled: isAdmin,
+      apiFetch<StudentAssignmentItem[]>("/api/v1/admin/assignments?limit=100"),
+    enabled: isAdmin && activeSection === "people",
   });
 
   const deletionQuery = useQuery({
     queryKey: ["admin", "deletion-requests"],
     queryFn: () =>
       apiFetch<DeletionRequestItem[]>("/api/v1/admin/deletion-requests"),
-    enabled: isAdmin,
+    enabled: isAdmin && activeSection === "people",
+  });
+
+  const offlineAiQuery = useQuery({
+    queryKey: ["admin", "ai", "offline"],
+    queryFn: () =>
+      apiFetch<OfflineAnalyticsResponse>("/api/v1/admin/ai/offline-analytics"),
+    enabled: isAdmin && activeSection === "ai",
+  });
+
+  const runtimeAiQuery = useQuery({
+    queryKey: ["admin", "ai", "runtime"],
+    queryFn: () =>
+      apiFetch<RuntimeMonitoringResponse>(
+        "/api/v1/admin/ai/runtime-monitoring"
+      ),
+    enabled: isAdmin && activeSection === "ai",
+    refetchInterval: 15000,
   });
 
   const etaOverviewQuery = useQuery({
     queryKey: ["admin", "eta-overview"],
     queryFn: () => apiFetch<AdminEtaOverview>("/api/v1/admin/eta/overview"),
-    enabled: isAdmin,
+    enabled: isAdmin && activeSection === "events",
     refetchInterval: 10000,
   });
 
@@ -83,291 +193,946 @@ export default function AdminPage() {
     },
   });
 
+  const tripActionMutation = useMutation({
+    mutationFn: ({
+      tripId,
+      action,
+    }: {
+      tripId: string;
+      action: "complete" | "cancel";
+    }) =>
+      apiFetch(`/api/v1/admin/simulator/trips/${tripId}/${action}`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      setBannerMessage("Trip status updated.");
+      queryClient.invalidateQueries({ queryKey: ["admin", "trips"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "fleet"] });
+    },
+  });
+
+  const retryOutboxMutation = useMutation({
+    mutationFn: (outboxId: string) =>
+      apiFetch<{ message: string }>(`/api/v1/admin/outbox/${outboxId}/retry`, {
+        method: "POST",
+      }),
+    onSuccess: (res) => {
+      setBannerMessage(res.message);
+      queryClient.invalidateQueries({ queryKey: ["admin", "eta-overview"] });
+    },
+  });
+
+  const updateScheduleStopMutation = useMutation({
+    mutationFn: ({
+      scheduleId,
+      stopId,
+      planned_arrival_time,
+    }: {
+      scheduleId: string;
+      stopId: string;
+      planned_arrival_time: string;
+    }) =>
+      apiFetch(`/api/v1/admin/schedules/${scheduleId}/stops/${stopId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ planned_arrival_time }),
+      }),
+    onSuccess: () => {
+      setEditingStop(null);
+      setBannerMessage("Scheduled stop arrival updated.");
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "schedules", "detail"],
+      });
+    },
+  });
+
+  const csvUploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return apiFetch<{ message?: string; imported_routes?: number }>(
+        "/api/v1/admin/routes/import-csv",
+        { method: "POST", body: form }
+      );
+    },
+    onSuccess: () => {
+      setCsvFile(null);
+      setBannerMessage("Route CSV imported successfully.");
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "routes", "detail"],
+      });
+    },
+  });
+
+  const deletionReviewMutation = useMutation({
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: "APPROVED" | "REJECTED";
+    }) =>
+      apiFetch(`/api/v1/admin/deletion-requests/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }),
+    onSuccess: () => {
+      setBannerMessage("Deletion request updated.");
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "deletion-requests"],
+      });
+    },
+  });
+
+  const filteredBuses = useMemo(() => {
+    const all = fleetQuery.data?.buses ?? [];
+    return all.filter((b) => {
+      if (statusFilter === "ACTIVE" && !b.trip_id) return false;
+      if (statusFilter === "INACTIVE" && b.trip_id) return false;
+      if (statusFilter === "DELAYED" && !b.is_delayed) return false;
+      if (routeFilter !== "ALL" && b.route_code !== routeFilter) return false;
+      return true;
+    });
+  }, [fleetQuery.data, statusFilter, routeFilter]);
+
   if (meQuery.isLoading || !meQuery.data || !isAdmin) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-700">
-        <p className="text-sm font-medium">Verifying admin session...</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-slate-700">
+        <p className="text-sm font-medium">Verifying administrator session...</p>
       </main>
     );
   }
 
-  const summary = summaryQuery.data;
+  const kpis = fleetQuery.data?.kpis;
+  const v2Eval = offlineAiQuery.data?.v2_evaluation as
+    | Record<string, Record<string, number>>
+    | undefined;
+  const v1Eval = offlineAiQuery.data?.v1_evaluation as
+    | Record<string, Record<string, number>>
+    | undefined;
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-6xl px-6 py-8">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Admin Portal · Day 2 Foundation
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Synthetic Fleet &amp; Route Overview
-            </h1>
-            <p className="text-sm text-slate-600">
-              Signed in as {meQuery.data.full_name} ({meQuery.data.email})
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/simulator"
-              className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-            >
-              GPS Simulator
-            </Link>
-            <Link
-              href="/"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              System Status
-            </Link>
-            <button
-              type="button"
-              onClick={() => logoutMutation.mutate()}
-              disabled={logoutMutation.isPending}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {logoutMutation.isPending ? "Signing out..." : "Sign Out"}
-            </button>
-          </div>
-        </header>
-
-        {summary && (
-          <section className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-            {[
-              ["Buses", summary.buses],
-              ["Routes", summary.routes],
-              ["Stops", summary.stops],
-              ["Schedules", summary.schedules],
-              ["Students", summary.students],
-              ["Assignments", summary.assignments],
-              ["Pending Deletions", summary.pending_deletion_requests],
-            ].map(([label, val]) => (
-              <div
-                key={String(label)}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <p className="text-xs font-medium text-slate-500">{label}</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">{val}</p>
-              </div>
-            ))}
-          </section>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">Simulated Buses</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
-                  <tr>
-                    <th className="py-2">Code</th>
-                    <th className="py-2">Registration</th>
-                    <th className="py-2">Capacity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {(busesQuery.data ?? []).map((bus) => (
-                    <tr key={bus.id}>
-                      <td className="py-2 font-medium">{bus.bus_code}</td>
-                      <td className="py-2 text-slate-600">
-                        {bus.registration_no}
-                      </td>
-                      <td className="py-2 text-slate-600">{bus.capacity}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">
-              Synthetic Routes (Coimbatore Area)
-            </h2>
-            <div className="space-y-3">
-              {(routesQuery.data ?? []).map((route) => (
-                <div
-                  key={route.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-900">
-                      {route.route_code} · {route.name}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {route.route_stops?.length ?? 0} stops
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+    <AdminAppShell
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+      adminEmail={meQuery.data.email}
+      onLogout={() => logoutMutation.mutate()}
+    >
+      {bannerMessage && (
+        <div className="mb-4 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-[#163D91]">
+          <span>{bannerMessage}</span>
+          <button
+            type="button"
+            onClick={() => setBannerMessage(null)}
+            className="text-xs font-semibold underline"
+          >
+            Dismiss
+          </button>
         </div>
+      )}
 
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold">
-            Synthetic Student Assignments
-          </h2>
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+            <div className="flex items-start gap-3">
+              <ShieldAlert className="h-5 w-5 shrink-0 text-amber-600" />
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  {confirmAction.title}
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  {confirmAction.description}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirmAction(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  confirmAction.onConfirm();
+                  setConfirmAction(null);
+                }}
+              >
+                Confirm Action
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 1: FLEET OVERVIEW & LIVE MAP */}
+      {activeSection === "fleet" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <Card className="p-4">
+              <p className="text-xs font-medium text-slate-500">Total Buses</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {kpis?.total_buses ?? "—"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {kpis?.active_trips ?? 0} active · {kpis?.inactive_buses ?? 0}{" "}
+                inactive
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-medium text-slate-500">Delayed Buses</p>
+              <p className="mt-1 text-2xl font-bold text-red-600">
+                {kpis?.delayed_buses ?? "—"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                &gt; 5 min threshold (deduped)
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-medium text-slate-500">Live GPS</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-600">
+                {kpis?.live_gps_buses ?? "—"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {kpis?.stale_gps_buses ?? 0} stale ·{" "}
+                {kpis?.unavailable_gps_buses ?? 0} unavail
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-medium text-slate-500">
+                Completed Trips
+              </p>
+              <p className="mt-1 text-2xl font-bold text-[#163D91]">
+                {kpis?.completed_trips ?? "—"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Verified destination arrivals
+              </p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-medium text-slate-500">
+                Simulator Control
+              </p>
+              <Link
+                href="/admin/simulator"
+                className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#163D91]"
+              >
+                Open Simulator
+              </Link>
+            </Card>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label="Filter buses by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">Active Trips</option>
+              <option value="INACTIVE">Inactive</option>
+              <option value="DELAYED">Delayed Only</option>
+            </select>
+            <select
+              aria-label="Filter buses by route"
+              value={routeFilter}
+              onChange={(e) => setRouteFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+            >
+              <option value="ALL">All Routes</option>
+              {(routesDetailQuery.data ?? []).map((r) => (
+                <option key={r.id} value={r.route_code}>
+                  {r.route_code} — {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+            <div className="space-y-4 xl:col-span-7">
+              <AdminFleetMap
+                buses={filteredBuses}
+                selectedBusId={selectedBusId}
+                onSelectBus={setSelectedBusId}
+              />
+
+              <Card className="overflow-hidden">
+                <div className="border-b border-slate-200 px-4 py-3">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Fleet Status Table
+                  </h2>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2.5">Bus</th>
+                        <th className="px-4 py-2.5">Route / Dir</th>
+                        <th className="px-4 py-2.5">GPS</th>
+                        <th className="px-4 py-2.5">Speed</th>
+                        <th className="px-4 py-2.5">Delay</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredBuses.map((b) => (
+                        <tr
+                          key={b.bus_id}
+                          onClick={() => setSelectedBusId(b.bus_id)}
+                          className={`cursor-pointer transition-colors hover:bg-blue-50/60 ${
+                            selectedBusId === b.bus_id ? "bg-blue-50" : ""
+                          }`}
+                        >
+                          <td className="px-4 py-2.5 font-semibold text-slate-900">
+                            {b.bus_code}
+                            <span className="block text-[10px] font-normal text-slate-500">
+                              {b.trip_status ?? "INACTIVE"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5 text-slate-700">
+                            {b.route_code ?? "—"}
+                            {b.direction ? ` (${b.direction})` : ""}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <StatusBadge
+                              tone={
+                                b.gps_freshness === "LIVE"
+                                  ? "success"
+                                  : b.gps_freshness === "STALE" ||
+                                    b.gps_freshness === "DELAYED"
+                                  ? "warning"
+                                  : "neutral"
+                              }
+                            >
+                              {b.gps_freshness}
+                            </StatusBadge>
+                          </td>
+                          <td className="px-4 py-2.5 tabular-nums">
+                            {b.speed_kmh !== null
+                              ? `${b.speed_kmh.toFixed(1)} km/h`
+                              : "—"}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            {b.is_delayed && b.delay_minutes !== null ? (
+                              <StatusBadge tone="error">
+                                +{b.delay_minutes.toFixed(1)}m
+                              </StatusBadge>
+                            ) : (
+                              <span className="text-slate-500">On time</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            </div>
+
+            {/* Bus Detail Panel */}
+            <div className="xl:col-span-5">
+              <Card className="p-4">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Bus Detail View
+                </h2>
+                {busDetailQuery.isLoading ? (
+                  <SkeletonBlock className="mt-3 h-64 w-full" />
+                ) : busDetailQuery.data ? (
+                  <div className="mt-3 space-y-4">
+                    <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
+                      <div>
+                        <p className="text-sm font-bold text-[#163D91]">
+                          {busDetailQuery.data.bus_state.bus_code} (
+                          {busDetailQuery.data.bus_state.registration_no})
+                        </p>
+                        <p className="text-slate-600">
+                          {busDetailQuery.data.bus_state.route_name ??
+                            "No active trip"}
+                        </p>
+                      </div>
+                      <StatusBadge
+                        tone={
+                          busDetailQuery.data.bus_state.trip_id
+                            ? "primary"
+                            : "neutral"
+                        }
+                      >
+                        {busDetailQuery.data.bus_state.trip_status ?? "INACTIVE"}
+                      </StatusBadge>
+                    </div>
+
+                    {busDetailQuery.data.journey ? (
+                      <SmartJourneyView
+                        data={busDetailQuery.data.journey}
+                        t={t}
+                        locale="en"
+                      />
+                    ) : (
+                      <EmptyState
+                        icon={<Bus className="h-5 w-5" />}
+                        title="No Active Trip"
+                        description="Start a trip from the GPS Simulator & Scenarios page to inspect live Smart Journey progress."
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Select a bus from the map or table.
+                  </p>
+                )}
+              </Card>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 2: TRIPS & OPERATIONS */}
+      {activeSection === "trips" && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Trip Lifecycle &amp; History
+              </h2>
+              <p className="text-xs text-slate-500">
+                Morning and evening trips across DEMONSTRATION and REAL_TIME modes.
+              </p>
+            </div>
+            <select
+              aria-label="Filter trips by status"
+              value={tripStatusFilter}
+              onChange={(e) => setTripStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+            >
+              <option value="ALL">All Trips</option>
+              <option value="ACTIVE">Active</option>
+              <option value="SCHEDULED">Scheduled</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="py-2">Student</th>
-                  <th className="py-2">Schedule</th>
-                  <th className="py-2">Shift</th>
-                  <th className="py-2">Bus</th>
-                  <th className="py-2">Stop</th>
-                  <th className="py-2">Planned Arrival</th>
+                  <th className="px-4 py-2.5">Bus / Schedule</th>
+                  <th className="px-4 py-2.5">Route</th>
+                  <th className="px-4 py-2.5">Mode</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Started (IST)</th>
+                  <th className="px-4 py-2.5">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(assignmentsQuery.data ?? []).map((a) => (
-                  <tr key={a.id}>
-                    <td className="py-2 font-medium">
-                      {a.student.display_name} ({a.student.student_code})
+                {(tripsQuery.data ?? []).map((trip) => (
+                  <tr key={trip.id}>
+                    <td className="px-4 py-2.5 font-semibold text-slate-900">
+                      {trip.bus_code} · {trip.schedule_code}
+                      <span className="block text-[10px] font-normal text-slate-500">
+                        {trip.shift} · {trip.operating_date}
+                      </span>
                     </td>
-                    <td className="py-2 text-slate-600">{a.schedule_code}</td>
-                    <td className="py-2 text-slate-600">{a.shift}</td>
-                    <td className="py-2 text-slate-600">{a.bus_code}</td>
-                    <td className="py-2 text-slate-600">{a.stop_name}</td>
-                    <td className="py-2 text-slate-600">
-                      {a.planned_arrival_time ?? "—"}
+                    <td className="px-4 py-2.5 text-slate-700">
+                      {trip.route_code} — {trip.route_name}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <StatusBadge tone="primary">
+                        {trip.simulation_mode}
+                      </StatusBadge>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <StatusBadge
+                        tone={
+                          trip.status === "ACTIVE"
+                            ? "success"
+                            : trip.status === "CANCELLED"
+                            ? "error"
+                            : "neutral"
+                        }
+                      >
+                        {trip.status}
+                      </StatusBadge>
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">
+                      {fmtIstTime(trip.actual_departure_at)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {trip.status === "ACTIVE" && (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: `Cancel trip for ${trip.bus_code}?`,
+                                description:
+                                  "Cancelling an active trip stops live tracking and marks the trip CANCELLED.",
+                                onConfirm: () =>
+                                  tripActionMutation.mutate({
+                                    tripId: trip.id,
+                                    action: "cancel",
+                                  }),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                          >
+                            <XCircle className="h-3 w-3" />
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+        </Card>
+      )}
 
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">
-              Live ETA, Events &amp; Notification Outbox
-            </h2>
-            <div className="flex flex-wrap gap-2 text-xs">
-              {Object.entries(etaOverviewQuery.data?.outbox_counts ?? {}).map(
-                ([k, v]) => (
-                  <span
-                    key={k}
-                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
-                  >
-                    Outbox {k}: {v}
-                  </span>
-                )
-              )}
-            </div>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-700">
-                Active Trips &amp; Prediction Method
-              </h3>
-              {(etaOverviewQuery.data?.active_trips ?? []).length === 0 ? (
-                <p className="text-sm text-slate-500">No active trips.</p>
-              ) : (
-                <div className="space-y-2">
-                  {(etaOverviewQuery.data?.active_trips ?? []).map((t) => (
-                    <div
-                      key={t.trip_id}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
-                    >
-                      <p className="font-semibold text-slate-900">
-                        Trip {t.trip_id.slice(0, 8)} · {t.freshness} ·{" "}
-                        {t.prediction_method}
-                        {t.model_version ? ` (${t.model_version})` : ""}
-                      </p>
-                      <p className="mt-1 text-slate-600">
-                        Next: {t.next_stop_name ?? "—"} · ETA:{" "}
-                        {t.predicted_arrival
-                          ? new Date(t.predicted_arrival).toLocaleTimeString()
-                          : "Unavailable"}
-                        {t.delay_flag
-                          ? ` · Delayed ~${Math.round(t.delay_minutes ?? 0)} min`
-                          : ""}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-slate-700">
-                Recent Events (Delay / Arrival / Completion)
-              </h3>
-              {(etaOverviewQuery.data?.recent_events ?? []).length === 0 ? (
-                <p className="text-sm text-slate-500">No events recorded yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {(etaOverviewQuery.data?.recent_events ?? [])
-                    .slice(0, 6)
-                    .map((ev) => (
-                      <div
-                        key={ev.id}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-900">
-                            {ev.event_type}
-                          </span>
-                          <span className="text-slate-500">
-                            {new Date(ev.event_timestamp).toLocaleTimeString()}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-slate-600">
-                          {ev.logical_event_id}
-                        </p>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {(etaOverviewQuery.data?.failed_outbox ?? []).length > 0 && (
-            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
-              <p className="font-semibold">Failed Outbox Deliveries</p>
-              {(etaOverviewQuery.data?.failed_outbox ?? []).map((f) => (
-                <p key={f.id} className="mt-1">
-                  Event {f.event_id.slice(0, 8)} (attempts: {f.attempt_count}):{" "}
-                  {f.last_error}
+      {/* SECTION 3: ROUTES & SCHEDULES */}
+      {activeSection === "routes" && (
+        <div className="space-y-6">
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Synthetic Route Network (Coimbatore Demonstration)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Morning trips depart Central Bus Depot (Synthetic) and arrive at Greenfield Synthetic Public School. Evening trips depart School.
                 </p>
-              ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="file"
+                  accept=".csv"
+                  onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
+                  className="text-xs"
+                />
+                <Button
+                  size="sm"
+                  disabled={!csvFile || csvUploadMutation.isPending}
+                  onClick={() => csvFile && csvUploadMutation.mutate(csvFile)}
+                >
+                  <Upload className="mr-1 h-3.5 w-3.5" />
+                  Import CSV
+                </Button>
+              </div>
             </div>
-          )}
-        </section>
 
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold">
-            Personal Data Deletion Requests
-          </h2>
-          {(deletionQuery.data ?? []).length === 0 ? (
-            <p className="text-sm text-slate-500">
-              No deletion requests submitted yet.
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {(deletionQuery.data ?? []).map((req) => (
-                <li
-                  key={req.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm"
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {(routesDetailQuery.data ?? []).map((r) => (
+                <div
+                  key={r.id}
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium">Status: {req.status}</span>
-                    <span className="text-xs text-slate-500">
-                      {new Date(req.created_at).toLocaleString()}
+                    <p className="font-bold text-[#163D91]">
+                      {r.route_code} — {r.name}
+                    </p>
+                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-slate-700">
+                      {r.total_distance_km} km
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-600">{req.reason}</p>
-                </li>
+                  <p className="mt-1 text-slate-600">
+                    Buses: {r.assigned_bus_codes.join(", ") || "—"} · Depot →
+                    Stop 1: {r.depot_to_stop1_km} km
+                  </p>
+                  <p className="mt-1 text-slate-600">
+                    Stops ({r.stops.length}):{" "}
+                    {r.stops.map((s) => s.name).join(" → ")}
+                  </p>
+                  <p className="mt-1 text-slate-500">
+                    Landmarks ({r.landmarks.length}):{" "}
+                    {r.landmarks.map((l) => l.name).join(", ") || "None"}
+                  </p>
+                </div>
               ))}
-            </ul>
-          )}
-        </section>
-      </div>
-    </main>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Schedules &amp; Feasibility Diagnostics
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Feasibility warnings flag routes where Depot-to-Stop-1 travel at 35 km/h exceeds the 10-minute scheduled window (schedules preserved without silent mutation).
+            </p>
+            <div className="mt-4 space-y-3">
+              {(schedulesDetailQuery.data ?? []).map((s) => (
+                <div
+                  key={s.id}
+                  className="rounded-lg border border-slate-200 p-3 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-bold text-slate-900">
+                        {s.schedule_code}
+                      </span>{" "}
+                      · {s.bus_code} · {s.route_code} ({s.shift}) · Departs{" "}
+                      {s.departure_time}
+                    </div>
+                    {s.feasibility && !s.feasibility.feasible && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        {s.feasibility.warning_message}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {s.stops.map((st) => (
+                      <div
+                        key={st.stop_id}
+                        className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1"
+                      >
+                        <span className="font-medium">{st.stop_name}:</span>
+                        <span className="tabular-nums">
+                          {st.planned_arrival_time}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingStop({
+                              scheduleId: s.id,
+                              stopId: st.stop_id,
+                              time: st.planned_arrival_time,
+                            })
+                          }
+                          className="text-[10px] font-semibold text-[#2563EB] underline"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {editingStop && (
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs">
+                <span>New planned arrival (HH:MM:SS):</span>
+                <input
+                  type="text"
+                  value={editingStop.time}
+                  onChange={(e) =>
+                    setEditingStop({ ...editingStop, time: e.target.value })
+                  }
+                  className="rounded border border-slate-300 bg-white px-2 py-1"
+                />
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    updateScheduleStopMutation.mutate({
+                      scheduleId: editingStop.scheduleId,
+                      stopId: editingStop.stopId,
+                      planned_arrival_time: editingStop.time,
+                    })
+                  }
+                >
+                  Save
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditingStop(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* SECTION 4: STUDENTS & PRIVACY */}
+      {activeSection === "people" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card className="overflow-hidden">
+            <div className="border-b border-slate-200 px-4 py-3">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Synthetic Student Assignments
+              </h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2">Student</th>
+                    <th className="px-4 py-2">Schedule</th>
+                    <th className="px-4 py-2">Bus</th>
+                    <th className="px-4 py-2">Stop</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(assignmentsQuery.data ?? []).map((a) => (
+                    <tr key={a.id}>
+                      <td className="px-4 py-2 font-medium text-slate-900">
+                        {a.student.display_name} ({a.student.student_code})
+                      </td>
+                      <td className="px-4 py-2">{a.schedule_code}</td>
+                      <td className="px-4 py-2">{a.bus_code}</td>
+                      <td className="px-4 py-2">{a.stop_name}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold text-slate-900">
+              Personal Data Deletion Requests
+            </h2>
+            <div className="mt-3 space-y-2 text-xs">
+              {(deletionQuery.data ?? []).length === 0 ? (
+                <EmptyState
+                  icon={<CheckCircle2 className="h-5 w-5" />}
+                  title="No Deletion Requests"
+                  description="All synthetic parent deletion requests appear here for administrator review."
+                />
+              ) : (
+                (deletionQuery.data ?? []).map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between rounded-lg border border-slate-200 p-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        Status: {d.status}
+                      </p>
+                      <p className="text-slate-600">{d.reason ?? "No reason"}</p>
+                    </div>
+                    {d.status === "PENDING" && (
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            deletionReviewMutation.mutate({
+                              id: d.id,
+                              status: "APPROVED",
+                            })
+                          }
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() =>
+                            deletionReviewMutation.mutate({
+                              id: d.id,
+                              status: "REJECTED",
+                            })
+                          }
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* SECTION 5: AI & MODEL MONITOR */}
+      {activeSection === "ai" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card className="p-4">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#2563EB]" />
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Offline Model Analytics (Synthetic Held-Out Test Set)
+                </h2>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                {offlineAiQuery.data?.source_note}
+              </p>
+
+              {v2Eval?.lightgbm && v2Eval?.baseline && (
+                <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-slate-500">Active V2 LightGBM MAE</p>
+                    <p className="mt-1 text-xl font-bold text-[#163D91]">
+                      {Number(v2Eval.lightgbm.mae_minutes).toFixed(2)} min
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Baseline: {Number(v2Eval.baseline.mae_minutes).toFixed(2)}{" "}
+                      min (
+                      {Number(
+                        v2Eval.comparison?.mae_improvement_pct ?? 0
+                      ).toFixed(2)}
+                      % gain)
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-slate-500">Preserved V1 LightGBM MAE</p>
+                    <p className="mt-1 text-xl font-bold text-slate-800">
+                      {v1Eval?.lightgbm
+                        ? `${Number(v1Eval.lightgbm.mae_minutes).toFixed(2)} min`
+                        : "5.60 min"}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Archived pre-depot route configuration
+                    </p>
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[#2563EB]" />
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Runtime Prediction Monitoring
+                  </h2>
+                </div>
+                <StatusBadge tone="primary">
+                  {runtimeAiQuery.data?.active_model_version ?? "Loading..."}
+                </StatusBadge>
+              </div>
+
+              {runtimeAiQuery.data && (
+                <div className="mt-4 space-y-3 text-xs">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded bg-slate-50 p-2.5">
+                      <p className="text-slate-500">Stored ETAs</p>
+                      <p className="text-lg font-bold">
+                        {runtimeAiQuery.data.total_eta_predictions}
+                      </p>
+                    </div>
+                    <div className="rounded bg-slate-50 p-2.5">
+                      <p className="text-slate-500">Completed Stops</p>
+                      <p className="text-lg font-bold">
+                        {runtimeAiQuery.data.completed_trip_stops}
+                      </p>
+                    </div>
+                    <div className="rounded bg-slate-50 p-2.5">
+                      <p className="text-slate-500">Evaluated Pairs</p>
+                      <p className="text-lg font-bold">
+                        {runtimeAiQuery.data.evaluated_pairs}
+                      </p>
+                    </div>
+                  </div>
+
+                  {runtimeAiQuery.data.sufficient_data ? (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                      <p className="font-semibold text-emerald-900">
+                        Runtime MAE:{" "}
+                        {runtimeAiQuery.data.runtime_mae_minutes} min · Bias:{" "}
+                        {runtimeAiQuery.data.runtime_bias_minutes} min
+                      </p>
+                    </div>
+                  ) : (
+                    <ErrorBanner
+                      message={`Insufficient runtime sample size: collected ${runtimeAiQuery.data.evaluated_pairs} of ${runtimeAiQuery.data.minimum_sample_threshold} verified stop-prediction pairs required to compute runtime MAE without distortion.`}
+                    />
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 6: EVENTS & OUTBOX */}
+      {activeSection === "events" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card className="p-4">
+            <div className="flex items-center gap-2">
+              <BellRing className="h-4 w-4 text-[#2563EB]" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                Recent Logical Events
+              </h2>
+            </div>
+            <div className="mt-3 space-y-2 text-xs">
+              {(etaOverviewQuery.data?.recent_events ?? []).map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-lg border border-slate-200 p-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-slate-900">
+                      {ev.event_type}
+                    </span>
+                    <span className="text-slate-500">
+                      {fmtIstTime(ev.event_timestamp)} IST
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                    Logical ID: {ev.logical_event_id}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Transactional Outbox
+              </h2>
+              <div className="flex gap-2 text-xs">
+                {Object.entries(
+                  etaOverviewQuery.data?.outbox_counts ?? {}
+                ).map(([k, v]) => (
+                  <StatusBadge
+                    key={k}
+                    tone={
+                      k === "SENT"
+                        ? "success"
+                        : k === "FAILED"
+                        ? "error"
+                        : "warning"
+                    }
+                  >
+                    {k}: {v}
+                  </StatusBadge>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3 space-y-2 text-xs">
+              {(etaOverviewQuery.data?.failed_outbox ?? []).length === 0 ? (
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>No failed outbox deliveries.</span>
+                </div>
+              ) : (
+                (etaOverviewQuery.data?.failed_outbox ?? []).map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3"
+                  >
+                    <div>
+                      <p className="font-semibold text-red-900">
+                        Event {o.event_id} (Attempts: {o.attempt_count})
+                      </p>
+                      <p className="text-red-700">{o.last_error ?? "Error"}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => retryOutboxMutation.mutate(o.id)}
+                    >
+                      <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                      Retry
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
+    </AdminAppShell>
   );
 }

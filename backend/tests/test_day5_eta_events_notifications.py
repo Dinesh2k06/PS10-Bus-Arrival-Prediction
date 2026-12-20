@@ -319,7 +319,7 @@ def test_delay_threshold_verified_arrival_completion_and_outbox_retries(
 
     # Outbox retry failure -> 3 attempts then FAILED
     with patch(
-        "app.services.event_service._authorised_parent_ids_for_event",
+        "app.services.event_service._authorised_parent_students_for_event",
         side_effect=RuntimeError("simulated transient error"),
     ):
         r1 = process_outbox_batch(db_session, now=now + timedelta(seconds=1))

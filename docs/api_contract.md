@@ -48,3 +48,14 @@ Base URL: `/api/v1` · Interactive Docs: `/docs` (Swagger UI), `/redoc` (ReDoc),
 - `POST /api/v1/admin/simulator/trips/{trip_id}/complete` — Complete active trip
 - `POST /api/v1/admin/simulator/trips/{trip_id}/cancel` — Cancel active trip
 - `GET /api/v1/admin/simulator/trips/{trip_id}/gps-history` — View recent `gps_records` and validation outcomes
+
+
+## Stage E3 Control Centre Endpoints
+- `GET /api/v1/admin/fleet/overview` – DB-derived fleet KPIs, bus live states, and recent events.
+- `GET /api/v1/admin/buses/{bus_id}/detail` – Bus state, `SmartJourneyResponse`, and stop ETAs.
+- `GET /api/v1/admin/trips` – Trip history filtered by status.
+- `GET /api/v1/admin/routes/detail` & `GET /api/v1/admin/schedules/detail` – Route network details and schedule feasibility warnings.
+- `GET /api/v1/admin/ai/offline-analytics` & `GET /api/v1/admin/ai/runtime-monitoring` – Offline V1/V2 evaluation and runtime ETA accuracy monitoring.
+- `POST /api/v1/admin/outbox/{outbox_id}/retry` – Audited, idempotent outbox delivery retry (CSRF-protected).
+- `POST /api/v1/admin/simulator/scenarios/{scenario_name}` – Repeatable demonstration scenarios (CSRF-protected, `confirm_override` safety check).
+- `GET /api/v1/parent/notifications?unread_only=&student_id=` – Student-specific notifications with child and unread filters.

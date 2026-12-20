@@ -46,6 +46,13 @@ class NotificationOut(BaseModel):
     stop_id: uuid.UUID | None = None
     notification_type: str
     message: str
+    student_ids: list[str] | None = None
+    student_names: list[str] | None = None
+    bus_code: str | None = None
+    direction: str | None = None
+    stop_name: str | None = None
+    expected_arrival: datetime | None = None
+    delay_minutes: float | None = None
     read_at: datetime | None = None
     delivery_status: str
     created_at: datetime

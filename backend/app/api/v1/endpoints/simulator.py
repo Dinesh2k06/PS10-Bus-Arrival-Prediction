@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.deps import get_request_id, require_admin, verify_csrf
 from app.core.database import get_db
 from app.models import Bus, GpsRecord, Schedule, Trip, TripStatus, User
+from app.schemas.control_centre import DemoScenarioRequest, DemoScenarioResult
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse, GpsRecordOut, LatestGpsSnapshot
 from app.schemas.portal import ActiveTripOut
 from app.schemas.simulator import (
@@ -20,6 +21,7 @@ from app.schemas.simulator import (
     SimulatorControlsRequest,
     StartTripRequest,
 )
+from app.services.demo_scenarios import run_demo_scenario
 from app.services.geo import compute_freshness
 from app.services.gps_cache import get_latest_gps_with_fallback
 from app.services.gps_ingest import ingest_gps_observation
@@ -415,3 +417,27 @@ def list_trip_gps_history(
         .limit(limit)
     ).all()
     return [GpsRecordOut.model_validate(r) for r in rows]
+
+
+@router.post(
+    "/scenarios/{scenario_name}",
+    response_model=DemoScenarioResult,
+    dependencies=[Depends(verify_csrf)],
+    summary="Run a predefined repeatable demonstration scenario",
+)
+def trigger_demo_scenario(
+    scenario_name: str,
+    payload: DemoScenarioRequest,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+    request_id: str = Depends(get_request_id),
+) -> DemoScenarioResult:
+    return run_demo_scenario(
+        db,
+        school_id=current_user.school_id,
+        scenario_name=scenario_name,
+        actor_user_id=current_user.id,
+        request_id=request_id,
+        confirm_override=payload.confirm_override,
+        bus_id=payload.bus_id,
+    )

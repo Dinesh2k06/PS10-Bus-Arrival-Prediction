@@ -148,3 +148,9 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Design System & App Shell:** Standardized `#2563EB` / `#F8FAFC` UI primitives (`frontend/src/components/ui.tsx`), redesigned `/login` with password visibility toggle, and added responsive `ParentAppShell` (desktop top nav + mobile bottom nav: Home, Journey, Notifications, Profile).
 - **Animated Tracking & Localization:** Added `requestAnimationFrame` (`850ms`) verified-position animation with `prefers-reduced-motion` and GPS-outage freeze in `SmartJourneyView`, improved `LiveBusMap` with Recenter/Fit Route controls, and full English/Tamil (`EN` / `தமிழ்`) switching (`frontend/src/lib/i18n.ts`).
 - **Verification:** `35/35` backend tests + `5/5` ML tests = `40/40` passed; `tsc --noEmit` (`0`), `npm run lint` (`0`), Docker `next build` succeeded, all 6 Docker services running.
+
+
+## Stage E3 – Intelligent Transportation Control Centre & Student-Specific Notifications
+- **Student-Specific Notifications**: Migration `e7f8a9b0c1d2` adds `student_ids`, `student_names`, `bus_code`, `direction`, `stop_name`, `expected_arrival`, and `delay_minutes` to `notifications`, with child & unread filters in `ParentNotificationCentre.tsx`.
+- **Admin Control Centre**: Responsive `AdminAppShell`, DB-derived fleet KPIs (`/api/v1/admin/fleet/overview`), Leaflet `AdminFleetMap`, Bus Detail View reusing `SmartJourneyView`, Trip/Route/Schedule management with feasibility warnings, Offline & Runtime AI Monitoring, Event/Outbox retry, and 7 repeatable Demonstration Scenarios (`/api/v1/admin/simulator/scenarios/{scenario_name}`).
+- **Verification**: 38/38 backend tests + 5/5 ML tests = **43/43 passed**; `tsc --noEmit`, `npm run lint`, and Docker production build passed; all 6 Docker services running.

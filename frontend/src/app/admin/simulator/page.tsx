@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
+  ApiError,
   apiFetch,
+  type DemoScenarioResult,
   type GpsIngestResult,
   type GpsRecordItem,
   type GpsTestCaseType,
@@ -26,6 +28,42 @@ export default function AdminSimulatorPage() {
     useState<SimulationMode>("DEMONSTRATION");
   const [speedInput, setSpeedInput] = useState<number>(35);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [pendingScenario, setPendingScenario] = useState<string | null>(null);
+
+  const scenarioMutation = useMutation({
+    mutationFn: ({
+      scenario,
+      confirmOverride,
+    }: {
+      scenario: string;
+      confirmOverride: boolean;
+    }) =>
+      apiFetch<DemoScenarioResult>(
+        `/api/v1/admin/simulator/scenarios/${scenario}`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            confirm_override: confirmOverride,
+            bus_id: selectedBusId,
+          }),
+        }
+      ),
+    onSuccess: (res) => {
+      setPendingScenario(null);
+      setFeedback(
+        `Scenario "${res.scenario}" completed (${res.steps_executed} GPS steps across ${res.affected_buses.join(", ")}).`
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin", "simulator", "buses"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "fleet"] });
+    },
+    onError: (err, vars) => {
+      if (err instanceof ApiError && err.status === 409) {
+        setPendingScenario(vars.scenario);
+      } else {
+        setFeedback(err instanceof Error ? err.message : "Scenario failed.");
+      }
+    },
+  });
 
   const meQuery = useQuery({
     queryKey: ["auth", "me"],
@@ -202,6 +240,74 @@ export default function AdminSimulatorPage() {
             {feedback}
           </div>
         )}
+
+        {pendingScenario && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span>
+              An active trip is already running on the target bus. Confirm overriding it to run <strong>{pendingScenario}</strong>?
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingScenario(null)}
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  scenarioMutation.mutate({
+                    scenario: pendingScenario,
+                    confirmOverride: true,
+                  })
+                }
+                className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white"
+              >
+                Confirm Override
+              </button>
+            </div>
+          </div>
+        )}
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Predefined Demonstration Scenarios (DEMONSTRATION Mode)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Repeatable end-to-end scenarios using standard GPS ingestion, ETA prediction, and event pipelines.
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              { id: "normal_journey", label: "1. Normal Journey" },
+              { id: "heavy_traffic", label: "2. Heavy Traffic" },
+              { id: "gps_failure", label: "3. GPS Signal Failure" },
+              { id: "gps_recovery", label: "4. GPS Recovery" },
+              { id: "approaching_stop", label: "5. Approaching Stop" },
+              { id: "journey_completion", label: "6. Journey Completion" },
+              { id: "multi_bus", label: "7. Multi-Bus Operation" },
+            ].map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                disabled={scenarioMutation.isPending}
+                onClick={() =>
+                  scenarioMutation.mutate({
+                    scenario: sc.id,
+                    confirmOverride: false,
+                  })
+                }
+                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#163D91] hover:bg-blue-100 disabled:opacity-50"
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+        </section>
 
         <section className="mb-6 grid gap-3 sm:grid-cols-5">
           {buses.map((bus) => {

@@ -6,6 +6,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -18,7 +19,9 @@ from app.models import (
     GpsValidationStatus,
     Notification,
     ParentStudentLink,
+    Schedule,
     Stop,
+    Student,
     StudentAssignment,
     Trip,
     TripEvent,
@@ -109,6 +112,9 @@ def record_delay_events_from_etas(
                 "is_estimate": pred.is_estimate,
                 "prediction_method": pred.prediction_method,
                 "stop_name": pred.stop_name,
+                "expected_arrival": (
+                    pred.predicted_arrival.isoformat() if pred.predicted_arrival else None
+                ),
             },
         )
         if ev is not None:
@@ -223,42 +229,80 @@ def evaluate_verified_arrival_and_completion(
     return arrival_ev, completion_ev
 
 
-def _build_parent_message(event: TripEvent) -> str:
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _build_parent_message_for_students(
+    event: TripEvent,
+    *,
+    student_names: list[str],
+    bus_code: str,
+    direction: str,
+    stop_name: str | None,
+    expected_arrival: datetime | None,
+    delay_minutes: float | None,
+) -> str:
     payload = event.payload or {}
+    students_label = ", ".join(student_names) if student_names else "Authorized student"
+    dir_label = "Morning pickup" if direction == "MORNING" else "Evening drop-off"
+    stop_label = stop_name or payload.get("stop_name") or "assigned stop"
+    eta_str = (
+        f" Expected arrival: {expected_arrival.astimezone(IST).strftime('%I:%M %p')}."
+        if expected_arrival is not None
+        else ""
+    )
+
     if event.event_type == "DELAY":
-        mins = max(1, int(round(float(payload.get("delay_minutes", 6)))))
+        mins = max(1, int(round(float(delay_minutes or payload.get("delay_minutes", 6)))))
         prefix = "Estimated: " if payload.get("is_estimate") else ""
         return (
-            f"{prefix}Your school bus is estimated to arrive "
-            f"{mins} minutes later than scheduled."
+            f"{dir_label} delay – {students_label} ({bus_code}): "
+            f"{prefix}Your child's bus is estimated to arrive {mins} minutes late at {stop_label}.{eta_str}"
         )
     if event.event_type == "ARRIVAL":
-        stop_name = payload.get("stop_name", "your assigned pickup stop")
-        return f"Your school bus has arrived at {stop_name}."
+        return (
+            f"Bus arrived – {students_label} ({bus_code} | {dir_label}): "
+            f"Your child's bus has arrived at {stop_label}."
+        )
     if event.event_type == "COMPLETION":
-        return "Your school bus trip has been completed."
-    return "School bus update available."
+        dest = payload.get("destination_stop") or "its scheduled destination"
+        return (
+            f"Trip completed – {students_label} ({bus_code} | {dir_label}): "
+            f"Your child's bus has reached {dest}."
+        )
+    return f"School bus update – {students_label} ({bus_code})."
 
 
-def _authorised_parent_ids_for_event(
+def _authorised_parent_students_for_event(
     db: Session, trip: Trip, event: TripEvent
-) -> list[uuid.UUID]:
+) -> dict[uuid.UUID, list[Student]]:
     stmt = (
-        select(ParentStudentLink.parent_user_id)
+        select(ParentStudentLink.parent_user_id, Student)
         .join(
             StudentAssignment,
             StudentAssignment.student_id == ParentStudentLink.student_id,
         )
+        .join(Student, Student.id == ParentStudentLink.student_id)
         .where(
             StudentAssignment.schedule_id == trip.schedule_id,
             StudentAssignment.school_id == trip.school_id,
             StudentAssignment.is_active.is_(True),
             ParentStudentLink.school_id == trip.school_id,
         )
+        .order_by(Student.student_code.asc())
     )
     if event.event_type in ("DELAY", "ARRIVAL") and event.stop_id is not None:
         stmt = stmt.where(StudentAssignment.stop_id == event.stop_id)
-    return list(dict.fromkeys(db.scalars(stmt).all()))
+
+    grouped: dict[uuid.UUID, list[Student]] = {}
+    seen: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for pid, stu in db.execute(stmt).all():
+        bucket = grouped.setdefault(pid, [])
+        seen_ids = seen.setdefault(pid, set())
+        if stu.id not in seen_ids:
+            seen_ids.add(stu.id)
+            bucket.append(stu)
+    return grouped
 
 
 def process_outbox_batch(
@@ -299,10 +343,47 @@ def process_outbox_batch(
                 failed += 1
                 continue
 
-            parent_ids = _authorised_parent_ids_for_event(db, trip, event)
-            msg = _build_parent_message(event)
+            schedule = db.scalar(
+                select(Schedule)
+                .where(Schedule.id == trip.schedule_id)
+                .options(joinedload(Schedule.bus))
+            )
+            bus_code = schedule.bus.bus_code if schedule and schedule.bus else "BUS"
+            direction = schedule.shift.value if schedule else "MORNING"
+            payload = event.payload or {}
+            stop_name = payload.get("stop_name")
+            if not stop_name and event.stop_id is not None:
+                stop_obj = db.scalar(select(Stop).where(Stop.id == event.stop_id))
+                stop_name = stop_obj.name if stop_obj else None
 
-            for pid in parent_ids:
+            exp_arr: datetime | None = None
+            if payload.get("expected_arrival"):
+                try:
+                    exp_arr = datetime.fromisoformat(
+                        str(payload["expected_arrival"]).replace("Z", "+00:00")
+                    )
+                except ValueError:
+                    exp_arr = None
+            delay_min = (
+                float(payload["delay_minutes"])
+                if payload.get("delay_minutes") is not None
+                else None
+            )
+
+            parent_students = _authorised_parent_students_for_event(db, trip, event)
+
+            for pid, students_list in parent_students.items():
+                stu_ids = [str(s.id) for s in students_list]
+                stu_names = [s.display_name for s in students_list]
+                msg = _build_parent_message_for_students(
+                    event,
+                    student_names=stu_names,
+                    bus_code=bus_code,
+                    direction=direction,
+                    stop_name=stop_name,
+                    expected_arrival=exp_arr,
+                    delay_minutes=delay_min,
+                )
                 ins = (
                     pg_insert(Notification)
                     .values(
@@ -314,6 +395,13 @@ def process_outbox_batch(
                         stop_id=event.stop_id,
                         notification_type=event.event_type,
                         message=msg,
+                        student_ids=stu_ids,
+                        student_names=stu_names,
+                        bus_code=bus_code,
+                        direction=direction,
+                        stop_name=stop_name,
+                        expected_arrival=exp_arr,
+                        delay_minutes=delay_min,
                         delivery_status="DELIVERED",
                     )
                     .on_conflict_do_nothing(
@@ -335,7 +423,6 @@ def process_outbox_batch(
                     "trip_id": str(event.trip_id),
                     "stop_id": str(event.stop_id) if event.stop_id else None,
                     "notification_type": event.event_type,
-                    "message": msg,
                     "timestamp": cur_now.isoformat(),
                 },
             )

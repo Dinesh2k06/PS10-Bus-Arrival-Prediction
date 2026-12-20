@@ -697,7 +697,12 @@ export default function ParentPage() {
       )}
 
       {activeTab === "notifications" && (
-        <ParentNotificationCentre enabled={isParent} t={t} locale={locale} />
+        <ParentNotificationCentre
+          enabled={isParent}
+          childrenList={children}
+          t={t}
+          locale={locale}
+        />
       )}
 
       {activeTab === "profile" && (

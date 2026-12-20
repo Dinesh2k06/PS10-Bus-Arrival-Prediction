@@ -58,3 +58,9 @@
 ## Stage E2: Professional Parent Portal & Animated Smart Journey View (2026-12-20)
 
 - **Key Concepts Applied:** `requestAnimationFrame` interpolation strictly bounded to verified GPS observations, `ResizeObserver` timeline positioning, `aria-live="off"` for 1-second timers, mobile-first responsive app shell, and zero-token-leak `localStorage` locale persistence (`ps10_locale`).
+
+
+## Stage E3 – Intelligent Transportation Control Centre (December 20, 2026)
+- **Root Cause Fixed**: `event_service.py` previously discarded student names when resolving parent recipients, causing notifications to omit the child's name. Fixed via `_authorised_parent_students_for_event` while preserving `uq_notifications_event_recipient` deduplication and cross-parent isolation.
+- **Control Centre Architecture**: Built `admin_monitoring.py`, `demo_scenarios.py`, `AdminAppShell.tsx`, `AdminFleetMap.tsx`, and upgraded `/admin` + `/admin/simulator`.
+- **Verification**: 43/43 automated tests passed (38 backend + 5 ML), TypeScript/ESLint/Next.js build passed, 6 Docker services verified.

@@ -512,17 +512,7 @@ async def stream_trip_updates(
             if str(p.stop_id) in assigned_stop_ids
         ]
     recent_notifs = [
-        NotificationOut(
-            id=n.id,
-            event_id=n.event_id,
-            trip_id=n.trip_id,
-            stop_id=n.stop_id,
-            notification_type=n.notification_type,
-            message=n.message,
-            read_at=n.read_at,
-            delivery_status=n.delivery_status,
-            created_at=n.created_at,
-        ).model_dump(mode="json")
+        _notif_to_out(n).model_dump(mode="json")
         for n in db.scalars(
             select(Notification)
             .where(
@@ -715,6 +705,27 @@ def list_own_deletion_requests(
     return [DeletionRequestOut.model_validate(r) for r in rows]
 
 
+def _notif_to_out(n: Notification) -> NotificationOut:
+    return NotificationOut(
+        id=n.id,
+        event_id=n.event_id,
+        trip_id=n.trip_id,
+        stop_id=n.stop_id,
+        notification_type=n.notification_type,
+        message=n.message,
+        student_ids=n.student_ids,
+        student_names=n.student_names,
+        bus_code=n.bus_code,
+        direction=n.direction,
+        stop_name=n.stop_name,
+        expected_arrival=n.expected_arrival,
+        delay_minutes=n.delay_minutes,
+        read_at=n.read_at,
+        delivery_status=n.delivery_status,
+        created_at=n.created_at,
+    )
+
+
 @router.get(
     "/notifications",
     response_model=NotificationListResponse,
@@ -723,6 +734,8 @@ def list_own_deletion_requests(
 def list_notifications(
     limit: int = 20,
     offset: int = 0,
+    unread_only: bool = False,
+    student_id: uuid.UUID | None = None,
     current_user: User = Depends(require_parent),
     db: Session = Depends(get_db),
 ) -> NotificationListResponse:
@@ -734,9 +747,6 @@ def list_notifications(
         Notification.recipient_user_id == current_user.id,
         Notification.school_id == current_user.school_id,
     )
-    total = int(
-        db.scalar(select(func.count(Notification.id)).where(*base_filter)) or 0
-    )
     unread_count = int(
         db.scalar(
             select(func.count(Notification.id)).where(
@@ -745,29 +755,23 @@ def list_notifications(
         )
         or 0
     )
-    rows = db.scalars(
+    all_rows = db.scalars(
         select(Notification)
         .where(*base_filter)
         .order_by(Notification.created_at.desc())
-        .limit(safe_limit)
-        .offset(safe_offset)
     ).all()
+
+    filtered = all_rows
+    if unread_only:
+        filtered = [n for n in filtered if n.read_at is None]
+    if student_id is not None:
+        sid_str = str(student_id)
+        filtered = [n for n in filtered if n.student_ids and sid_str in n.student_ids]
+
+    page = filtered[safe_offset : safe_offset + safe_limit]
     return NotificationListResponse(
-        items=[
-            NotificationOut(
-                id=n.id,
-                event_id=n.event_id,
-                trip_id=n.trip_id,
-                stop_id=n.stop_id,
-                notification_type=n.notification_type,
-                message=n.message,
-                read_at=n.read_at,
-                delivery_status=n.delivery_status,
-                created_at=n.created_at,
-            )
-            for n in rows
-        ],
-        total=total,
+        items=[_notif_to_out(n) for n in page],
+        total=len(filtered),
         unread_count=unread_count,
     )
 
@@ -822,17 +826,7 @@ def mark_notification_read(
         notif.read_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(notif)
-    return NotificationOut(
-        id=notif.id,
-        event_id=notif.event_id,
-        trip_id=notif.trip_id,
-        stop_id=notif.stop_id,
-        notification_type=notif.notification_type,
-        message=notif.message,
-        read_at=notif.read_at,
-        delivery_status=notif.delivery_status,
-        created_at=notif.created_at,
-    )
+    return _notif_to_out(notif)
 
 
 @router.post(

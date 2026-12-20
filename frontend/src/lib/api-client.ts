@@ -68,6 +68,13 @@ export interface NotificationItem {
   stop_id?: string | null;
   notification_type: string;
   message: string;
+  student_ids?: string[] | null;
+  student_names?: string[] | null;
+  bus_code?: string | null;
+  direction?: string | null;
+  stop_name?: string | null;
+  expected_arrival?: string | null;
+  delay_minutes?: number | null;
   read_at?: string | null;
   delivery_status: string;
   created_at: string;
@@ -388,4 +395,201 @@ export async function apiFetch<T>(
   }
 
   return (await response.json()) as T;
+}
+
+export interface FleetBusState {
+  bus_id: string;
+  bus_code: string;
+  registration_no: string;
+  capacity: number;
+  is_active: boolean;
+  trip_id: string | null;
+  trip_status: string | null;
+  simulation_mode: string | null;
+  schedule_code: string | null;
+  route_id: string | null;
+  route_code: string | null;
+  route_name: string | null;
+  direction: "MORNING" | "EVENING" | null;
+  latest_gps: {
+    bus_id: string;
+    trip_id: string;
+    latitude: number;
+    longitude: number;
+    speed_kmh: number;
+    recorded_at: string;
+    received_at: string;
+    sequence_number: number;
+    freshness: string;
+    age_seconds: number | null;
+  } | null;
+  gps_freshness: string;
+  speed_kmh: number | null;
+  is_delayed: boolean;
+  delay_minutes: number | null;
+  next_stop_name: string | null;
+  predicted_arrival: string | null;
+}
+
+export interface FleetOverviewResponse {
+  server_time: string;
+  kpis: {
+    total_buses: number;
+    active_trips: number;
+    inactive_buses: number;
+    delayed_buses: number;
+    live_gps_buses: number;
+    stale_gps_buses: number;
+    unavailable_gps_buses: number;
+    completed_trips: number;
+    recent_events_count: number;
+  };
+  buses: FleetBusState[];
+  recent_events: Array<{
+    id: string;
+    logical_event_id: string;
+    trip_id: string;
+    bus_code: string | null;
+    stop_id: string | null;
+    event_type: string;
+    event_timestamp: string;
+    payload: Record<string, unknown>;
+  }>;
+}
+
+export interface AdminBusDetailResponse {
+  server_time: string;
+  bus_state: FleetBusState;
+  journey: SmartJourneyResponse | null;
+  etas: Array<{
+    stop_id: string;
+    stop_name: string | null;
+    stop_order: number | null;
+    scheduled_arrival: string | null;
+    predicted_arrival: string | null;
+    remaining_time_seconds: number | null;
+    prediction_method: string;
+    confidence: string;
+    delay_minutes: number | null;
+    delay_flag: boolean | null;
+    arrived: boolean;
+    actual_arrival: string | null;
+  }>;
+}
+
+export interface AdminTripHistoryItem {
+  id: string;
+  bus_id: string;
+  bus_code: string;
+  route_code: string;
+  route_name: string;
+  schedule_id: string;
+  schedule_code: string;
+  shift: "MORNING" | "EVENING";
+  operating_date: string;
+  status: string;
+  simulation_mode: string;
+  actual_departure_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminRouteDetail {
+  id: string;
+  route_code: string;
+  name: string;
+  direction: string;
+  is_active: boolean;
+  assigned_bus_codes: string[];
+  morning_origin: string;
+  morning_destination: string;
+  evening_origin: string;
+  evening_destination: string;
+  total_distance_km: number;
+  depot_to_stop1_km: number;
+  stops: Array<{
+    stop_id: string;
+    stop_code: string;
+    name: string;
+    stop_sequence: number;
+    distance_from_start_km: number;
+    latitude: number;
+    longitude: number;
+    is_school_stop: boolean;
+  }>;
+  landmarks: Array<{
+    id: string;
+    name: string;
+    landmark_type: string;
+    direction: string;
+    latitude: number;
+    longitude: number;
+    distance_along_route_m: number;
+    display_order: number;
+    is_active: boolean;
+  }>;
+}
+
+export interface AdminScheduleDetail {
+  id: string;
+  schedule_code: string;
+  shift: "MORNING" | "EVENING";
+  departure_time: string;
+  is_active: boolean;
+  bus_code: string;
+  route_code: string;
+  route_name: string;
+  total_duration_minutes: number | null;
+  feasibility: {
+    route_code: string;
+    depot_to_stop1_km: number;
+    scheduled_window_minutes: number;
+    estimated_minutes_at_35kmh: number;
+    feasible: boolean;
+    warning_message: string | null;
+  } | null;
+  stops: Array<{
+    stop_id: string;
+    stop_sequence: number;
+    stop_name: string;
+    planned_arrival_time: string;
+  }>;
+}
+
+export interface OfflineAnalyticsResponse {
+  active_model: Record<string, unknown> | null;
+  v2_evaluation: Record<string, unknown> | null;
+  v1_evaluation: Record<string, unknown> | null;
+  source_note: string;
+}
+
+export interface RuntimeMonitoringResponse {
+  server_time: string;
+  total_eta_predictions: number;
+  completed_trip_stops: number;
+  evaluated_pairs: number;
+  minimum_sample_threshold: number;
+  sufficient_data: boolean;
+  runtime_mae_minutes: number | null;
+  runtime_bias_minutes: number | null;
+  method_distribution: Record<string, number>;
+  freshness_distribution: Record<string, number>;
+  active_model_version: string | null;
+  recent_comparisons: Array<{
+    trip_id: string;
+    stop_id: string;
+    prediction_method: string;
+    predicted_arrival: string;
+    actual_arrival: string;
+    error_minutes: number;
+  }>;
+}
+
+export interface DemoScenarioResult {
+  scenario: string;
+  description: string;
+  affected_buses: string[];
+  started_trips: string[];
+  steps_executed: number;
+  note: string;
 }

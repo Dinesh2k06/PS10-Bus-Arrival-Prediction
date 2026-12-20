@@ -153,6 +153,15 @@ class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     notification_type: Mapped[str] = mapped_column(String(32), nullable=False)
     message: Mapped[str] = mapped_column(String(500), nullable=False)
+    student_ids: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    student_names: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    bus_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    direction: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    stop_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    expected_arrival: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    delay_minutes: Mapped[float | None] = mapped_column(Float, nullable=True)
     read_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

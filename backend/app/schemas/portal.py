@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from pydantic import BaseModel, Field
 
 from app.models import DeletionRequestStatus, RouteDirection, ShiftType, TripStatus
+from app.schemas.eta import StopEtaPrediction
 from app.schemas.gps import LatestGpsSnapshot
 
 
@@ -175,6 +176,8 @@ class ParentTripContextOut(BaseModel):
     geometry: list[GeoPointOut]
     stops: list[TripStopContextOut]
     latest_gps: LatestGpsSnapshot | None = None
+    etas: list[StopEtaPrediction] = Field(default_factory=list)
+    server_time: datetime | None = None
     eta_text: str = "Prediction not available yet."
 
 

@@ -21,6 +21,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.models import (
     DeletionRequest,
+    Notification,
     ParentStudentLink,
     Route,
     Schedule,
@@ -31,6 +32,12 @@ from app.models import (
     TripStop,
     User,
     UserSession,
+)
+from app.schemas.eta import (
+    NotificationListResponse,
+    NotificationOut,
+    StopEtaPrediction,
+    UnreadCountResponse,
 )
 from app.schemas.gps import LatestGpsSnapshot
 from app.schemas.portal import (
@@ -43,6 +50,7 @@ from app.schemas.portal import (
     ParentTripContextOut,
     TripStopContextOut,
 )
+from app.services.eta_service import compute_and_store_trip_etas, get_cached_trip_etas
 from app.services.geo import compute_freshness
 from app.services.gps_cache import get_latest_gps_with_fallback, trip_stream_channel
 
@@ -304,6 +312,13 @@ def get_trip_context(
     snap = _build_snapshot_dict(trip.id, db)
     latest_gps = LatestGpsSnapshot(**snap) if snap is not None else None
 
+    cached_etas = get_cached_trip_etas(trip.id)
+    if cached_etas is not None:
+        all_etas = [StopEtaPrediction(**c) for c in cached_etas]
+    else:
+        all_etas = compute_and_store_trip_etas(db, trip=trip, persist_rows=False)
+    parent_etas = [e for e in all_etas if e.stop_id in assigned_stop_ids]
+
     return ParentTripContextOut(
         trip_id=trip.id,
         bus_id=trip.bus_id,
@@ -315,6 +330,8 @@ def get_trip_context(
         geometry=[GeoPointOut(latitude=g.latitude, longitude=g.longitude) for g in geom_pts],
         stops=stops_out,
         latest_gps=latest_gps,
+        etas=parent_etas,
+        server_time=datetime.now(timezone.utc),
     )
 
 
@@ -392,7 +409,57 @@ async def stream_trip_updates(
     session_id: uuid.UUID = request.state.session_id
     user_id = current_user.id
     school_id = current_user.school_id
+    assigned_stop_ids = {
+        str(sid)
+        for sid in db.scalars(
+            select(StudentAssignment.stop_id)
+            .join(
+                ParentStudentLink,
+                ParentStudentLink.student_id == StudentAssignment.student_id,
+            )
+            .where(
+                ParentStudentLink.parent_user_id == user_id,
+                StudentAssignment.schedule_id == trip.schedule_id,
+                StudentAssignment.school_id == school_id,
+                StudentAssignment.is_active.is_(True),
+            )
+        ).all()
+    }
     initial_snap = _build_snapshot_dict(trip_id, db)
+    cached_etas = get_cached_trip_etas(trip_id)
+    if cached_etas is not None:
+        initial_etas = [
+            c for c in cached_etas if str(c.get("stop_id")) in assigned_stop_ids
+        ]
+    else:
+        initial_etas = [
+            p.model_dump(mode="json")
+            for p in compute_and_store_trip_etas(db, trip=trip, persist_rows=False)
+            if str(p.stop_id) in assigned_stop_ids
+        ]
+    recent_notifs = [
+        NotificationOut(
+            id=n.id,
+            event_id=n.event_id,
+            trip_id=n.trip_id,
+            stop_id=n.stop_id,
+            notification_type=n.notification_type,
+            message=n.message,
+            read_at=n.read_at,
+            delivery_status=n.delivery_status,
+            created_at=n.created_at,
+        ).model_dump(mode="json")
+        for n in db.scalars(
+            select(Notification)
+            .where(
+                Notification.recipient_user_id == user_id,
+                Notification.school_id == school_id,
+                Notification.trip_id == trip_id,
+            )
+            .order_by(Notification.created_at.desc())
+            .limit(10)
+        ).all()
+    ]
 
     async def event_generator():
         yield _format_sse(
@@ -401,6 +468,9 @@ async def stream_trip_updates(
                 "trip_id": str(trip_id),
                 "status": TripStatus.ACTIVE.value,
                 "latest_gps": initial_snap,
+                "etas": initial_etas,
+                "notifications": recent_notifs,
+                "server_time": datetime.now(timezone.utc).isoformat(),
             },
         )
 
@@ -427,6 +497,24 @@ async def stream_trip_updates(
                         parsed = json.loads(msg["data"])
                         ev_name = parsed.get("event", "gps_update")
                         ev_data = parsed.get("data", {})
+                        if ev_name == "eta_update":
+                            preds = [
+                                p
+                                for p in ev_data.get("predictions", [])
+                                if str(p.get("stop_id")) in assigned_stop_ids
+                            ]
+                            if not preds:
+                                continue
+                            ev_data = {**ev_data, "predictions": preds}
+                        elif ev_name == "notification_update":
+                            n_type = ev_data.get("notification_type")
+                            n_stop = ev_data.get("stop_id")
+                            if (
+                                n_type != "COMPLETION"
+                                and n_stop is not None
+                                and str(n_stop) not in assigned_stop_ids
+                            ):
+                                continue
                         yield _format_sse(ev_name, ev_data)
                         if ev_name == "trip_status" and ev_data.get("status") != "ACTIVE":
                             yield _format_sse(
@@ -535,3 +623,148 @@ def list_own_deletion_requests(
         .order_by(DeletionRequest.created_at.desc())
     ).all()
     return [DeletionRequestOut.model_validate(r) for r in rows]
+
+
+@router.get(
+    "/notifications",
+    response_model=NotificationListResponse,
+    summary="List own notifications",
+)
+def list_notifications(
+    limit: int = 20,
+    offset: int = 0,
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+) -> NotificationListResponse:
+    from sqlalchemy import func
+
+    safe_limit = max(1, min(limit, 100))
+    safe_offset = max(0, offset)
+    base_filter = (
+        Notification.recipient_user_id == current_user.id,
+        Notification.school_id == current_user.school_id,
+    )
+    total = int(
+        db.scalar(select(func.count(Notification.id)).where(*base_filter)) or 0
+    )
+    unread_count = int(
+        db.scalar(
+            select(func.count(Notification.id)).where(
+                *base_filter, Notification.read_at.is_(None)
+            )
+        )
+        or 0
+    )
+    rows = db.scalars(
+        select(Notification)
+        .where(*base_filter)
+        .order_by(Notification.created_at.desc())
+        .limit(safe_limit)
+        .offset(safe_offset)
+    ).all()
+    return NotificationListResponse(
+        items=[
+            NotificationOut(
+                id=n.id,
+                event_id=n.event_id,
+                trip_id=n.trip_id,
+                stop_id=n.stop_id,
+                notification_type=n.notification_type,
+                message=n.message,
+                read_at=n.read_at,
+                delivery_status=n.delivery_status,
+                created_at=n.created_at,
+            )
+            for n in rows
+        ],
+        total=total,
+        unread_count=unread_count,
+    )
+
+
+@router.get(
+    "/notifications/unread-count",
+    response_model=UnreadCountResponse,
+    summary="Get unread notification count",
+)
+def get_unread_notification_count(
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+) -> UnreadCountResponse:
+    from sqlalchemy import func
+
+    unread_count = int(
+        db.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.recipient_user_id == current_user.id,
+                Notification.school_id == current_user.school_id,
+                Notification.read_at.is_(None),
+            )
+        )
+        or 0
+    )
+    return UnreadCountResponse(unread_count=unread_count)
+
+
+@router.post(
+    "/notifications/{notification_id}/read",
+    response_model=NotificationOut,
+    dependencies=[Depends(verify_csrf)],
+    summary="Mark one notification as read",
+)
+def mark_notification_read(
+    notification_id: uuid.UUID,
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+) -> NotificationOut:
+    notif = db.scalar(
+        select(Notification).where(
+            Notification.id == notification_id,
+            Notification.recipient_user_id == current_user.id,
+            Notification.school_id == current_user.school_id,
+        )
+    )
+    if notif is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found"
+        )
+    if notif.read_at is None:
+        notif.read_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(notif)
+    return NotificationOut(
+        id=notif.id,
+        event_id=notif.event_id,
+        trip_id=notif.trip_id,
+        stop_id=notif.stop_id,
+        notification_type=notif.notification_type,
+        message=notif.message,
+        read_at=notif.read_at,
+        delivery_status=notif.delivery_status,
+        created_at=notif.created_at,
+    )
+
+
+@router.post(
+    "/notifications/read-all",
+    response_model=UnreadCountResponse,
+    dependencies=[Depends(verify_csrf)],
+    summary="Mark all own notifications as read",
+)
+def mark_all_notifications_read(
+    current_user: User = Depends(require_parent),
+    db: Session = Depends(get_db),
+) -> UnreadCountResponse:
+    from sqlalchemy import update
+
+    db.execute(
+        update(Notification)
+        .where(
+            Notification.recipient_user_id == current_user.id,
+            Notification.school_id == current_user.school_id,
+            Notification.read_at.is_(None),
+        )
+        .values(read_at=datetime.now(timezone.utc))
+    )
+    db.commit()
+    return UnreadCountResponse(unread_count=0)

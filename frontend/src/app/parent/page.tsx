@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import ParentArrivalCard from "@/components/ParentArrivalCard";
+import ParentNotificationCentre from "@/components/ParentNotificationCentre";
 import {
   apiFetch,
   ensureFreshSession,
@@ -17,6 +19,7 @@ import {
   type ParentAssignmentItem,
   type ParentChildItem,
   type ParentTripContext,
+  type StopEtaPrediction,
   type UserProfile,
 } from "@/lib/api-client";
 
@@ -47,6 +50,9 @@ export default function ParentPage() {
   const queryClient = useQueryClient();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [liveGps, setLiveGps] = useState<LatestGpsSnapshot | null>(null);
+  const [liveEtas, setLiveEtas] = useState<StopEtaPrediction[]>([]);
+  const [clockOffsetMs, setClockOffsetMs] = useState<number>(0);
+  const [tripCompleted, setTripCompleted] = useState<boolean>(false);
   const [sseStatus, setSseStatus] = useState<string>("Idle");
   const [sseReconnectSeq, setSseReconnectSeq] = useState<number>(0);
   const [deletionReason, setDeletionReason] = useState("");
@@ -126,6 +132,17 @@ export default function ParentPage() {
     } else {
       setLiveGps(null);
     }
+    if (tripContextQuery.data?.etas) {
+      setLiveEtas(tripContextQuery.data.etas);
+    } else {
+      setLiveEtas([]);
+    }
+    if (tripContextQuery.data?.server_time) {
+      setClockOffsetMs(
+        new Date(tripContextQuery.data.server_time).getTime() - Date.now()
+      );
+    }
+    setTripCompleted(tripContextQuery.data?.status === "COMPLETED");
   }, [tripContextQuery.data]);
 
   // SSE subscription for authorised active trip
@@ -164,10 +181,21 @@ export default function ParentPage() {
       try {
         const parsed = JSON.parse((ev as MessageEvent).data) as {
           latest_gps?: LatestGpsSnapshot | null;
+          etas?: StopEtaPrediction[];
+          server_time?: string;
         };
         if (parsed.latest_gps) {
           setLiveGps(parsed.latest_gps);
         }
+        if (parsed.etas) {
+          setLiveEtas(parsed.etas);
+        }
+        if (parsed.server_time) {
+          setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
+        }
+        void queryClient.invalidateQueries({
+          queryKey: ["parent", "notifications"],
+        });
       } catch {
         // ignore parse errors
       }
@@ -182,11 +210,35 @@ export default function ParentPage() {
       }
     });
 
+    es.addEventListener("eta_update", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as {
+          predictions?: StopEtaPrediction[];
+          server_time?: string;
+        };
+        if (parsed.predictions) {
+          setLiveEtas(parsed.predictions);
+        }
+        if (parsed.server_time) {
+          setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener("notification_update", () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["parent", "notifications"],
+      });
+    });
+
     es.addEventListener("freshness_update", (ev) => {
       try {
         const parsed = JSON.parse((ev as MessageEvent).data) as {
           freshness: GpsFreshness;
           age_seconds: number | null;
+          server_time?: string;
         };
         setLiveGps((prev) =>
           prev
@@ -197,14 +249,30 @@ export default function ParentPage() {
               }
             : prev
         );
+        if (parsed.server_time) {
+          setClockOffsetMs(new Date(parsed.server_time).getTime() - Date.now());
+        }
       } catch {
         // ignore
       }
     });
 
-    es.addEventListener("trip_status", () => {
+    es.addEventListener("trip_status", (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as {
+          status?: string;
+        };
+        if (parsed.status === "COMPLETED") {
+          setTripCompleted(true);
+        }
+      } catch {
+        // ignore
+      }
       void queryClient.invalidateQueries({
         queryKey: ["parent", "active-trips"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["parent", "notifications"],
       });
     });
 
@@ -272,6 +340,10 @@ export default function ParentPage() {
 
   const tripCtx = tripContextQuery.data;
   const assignedStop = tripCtx?.stops.find((s) => s.is_assigned_stop);
+  const assignedEta =
+    (assignedStop
+      ? liveEtas.find((e) => e.stop_id === assignedStop.stop_id)
+      : liveEtas[0]) ?? null;
   const currentFreshness: GpsFreshness = liveGps?.freshness ?? "UNAVAILABLE";
   const isStaleOrOutage = currentFreshness !== "LIVE";
 
@@ -307,6 +379,21 @@ export default function ParentPage() {
             </button>
           </div>
         </header>
+
+        <ParentArrivalCard
+          hasActiveTrip={Boolean(activeTripForChild)}
+          tripCompleted={tripCompleted}
+          busCode={tripCtx?.bus_code}
+          routeName={tripCtx?.route_name}
+          stopName={assignedStop?.stop_name}
+          scheduledArrival={assignedStop?.scheduled_arrival_at}
+          lastLocationAt={liveGps?.recorded_at}
+          freshness={currentFreshness}
+          eta={assignedEta}
+          clockOffsetMs={clockOffsetMs}
+        />
+
+        <ParentNotificationCentre enabled={isParent} />
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

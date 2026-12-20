@@ -2,13 +2,15 @@ import enum
 import random
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
+from app.ml.feature_contract import project_gps_onto_route
 from app.models import (
+    GpsRecord,
     Route,
     RouteGeometry,
     RouteStop,
@@ -117,6 +119,44 @@ class GpsSimulationEngine:
         # Every intermediate waypoint except start/end represents a stop for dwell
         stop_indices = set(range(1, max(1, len(waypoints) - 1)))
 
+        # Recover sequence number and position from latest persisted GPS record if restarting mid-trip
+        latest_gps = db.scalar(
+            select(GpsRecord)
+            .where(GpsRecord.trip_id == trip.id)
+            .order_by(GpsRecord.sequence_number.desc())
+            .limit(1)
+        )
+        seq_num = 1
+        last_obs_at = None
+        init_lat, init_lon = waypoints[0]
+        init_seg_idx = 0
+        init_seg_prog = 0.0
+        if latest_gps is not None:
+            seq_num = latest_gps.sequence_number + 1
+            last_obs_at = latest_gps.recorded_at
+            init_lat = latest_gps.latitude
+            init_lon = latest_gps.longitude
+            cum_m = [0.0]
+            for i in range(len(waypoints) - 1):
+                cum_m.append(
+                    cum_m[-1]
+                    + haversine_km(
+                        waypoints[i][0],
+                        waypoints[i][1],
+                        waypoints[i + 1][0],
+                        waypoints[i + 1][1],
+                    )
+                    * 1000.0
+                )
+            proj_seg, proj_m, _ = project_gps_onto_route(
+                init_lat, init_lon, waypoints, cum_m
+            )
+            init_seg_idx = min(proj_seg, max(0, len(waypoints) - 2))
+            seg_len_m = max(1e-6, cum_m[init_seg_idx + 1] - cum_m[init_seg_idx])
+            init_seg_prog = max(
+                0.0, min(1.0, (proj_m - cum_m[init_seg_idx]) / seg_len_m)
+            )
+
         state = BusSimState(
             bus_id=trip.bus_id,
             school_id=trip.school_id,
@@ -125,9 +165,13 @@ class GpsSimulationEngine:
             shift=schedule.shift,
             waypoints=waypoints,
             stop_waypoint_indices=stop_indices,
-            latitude=waypoints[0][0],
-            longitude=waypoints[0][1],
+            segment_idx=init_seg_idx,
+            segment_progress=init_seg_prog,
+            latitude=init_lat,
+            longitude=init_lon,
             speed_kmh=32.0,
+            sequence_number=seq_num,
+            last_observation_at=last_obs_at,
         )
         self._buses[trip.bus_id] = state
         return state
@@ -151,7 +195,16 @@ class GpsSimulationEngine:
         if state is None or state.completed:
             return None
 
-        obs_time = now or datetime.now(timezone.utc)
+        wall_now = datetime.now(timezone.utc)
+        obs_time = now or wall_now
+        if now is None and state.last_observation_at is not None:
+            if obs_time <= state.last_observation_at:
+                obs_time = state.last_observation_at + timedelta(milliseconds=100)
+            max_allowed = wall_now + timedelta(
+                seconds=max(1, settings.GPS_FUTURE_TOLERANCE_SECONDS - 5)
+            )
+            if obs_time > max_allowed:
+                obs_time = max_allowed
         if state.paused:
             state.speed_kmh = 0.0
         elif state.dwell_remaining_sec > 0.0:
@@ -179,7 +232,16 @@ class GpsSimulationEngine:
                     state.segment_idx += 1
                     state.segment_progress = 0.0
                     if state.segment_idx in state.stop_waypoint_indices:
-                        state.dwell_remaining_sec = state.dwell_seconds_config
+                        if state.dwell_seconds_config == settings.GPS_DEFAULT_DWELL_SECONDS:
+                            state.dwell_remaining_sec = round(
+                                self._rng.uniform(
+                                    settings.GPS_DWELL_MIN_SECONDS,
+                                    settings.GPS_DWELL_MAX_SECONDS,
+                                ),
+                                1,
+                            )
+                        else:
+                            state.dwell_remaining_sec = state.dwell_seconds_config
                         state.speed_kmh = 0.0
                         break
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import {
   apiFetch,
+  type AdminEtaOverview,
   type AdminSummary,
   type BusItem,
   type DeletionRequestItem,
@@ -64,6 +65,13 @@ export default function AdminPage() {
     queryFn: () =>
       apiFetch<DeletionRequestItem[]>("/api/v1/admin/deletion-requests"),
     enabled: isAdmin,
+  });
+
+  const etaOverviewQuery = useQuery({
+    queryKey: ["admin", "eta-overview"],
+    queryFn: () => apiFetch<AdminEtaOverview>("/api/v1/admin/eta/overview"),
+    enabled: isAdmin,
+    refetchInterval: 10000,
   });
 
   const logoutMutation = useMutation({
@@ -231,6 +239,105 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">
+              Live ETA, Events &amp; Notification Outbox
+            </h2>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {Object.entries(etaOverviewQuery.data?.outbox_counts ?? {}).map(
+                ([k, v]) => (
+                  <span
+                    key={k}
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
+                  >
+                    Outbox {k}: {v}
+                  </span>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">
+                Active Trips &amp; Prediction Method
+              </h3>
+              {(etaOverviewQuery.data?.active_trips ?? []).length === 0 ? (
+                <p className="text-sm text-slate-500">No active trips.</p>
+              ) : (
+                <div className="space-y-2">
+                  {(etaOverviewQuery.data?.active_trips ?? []).map((t) => (
+                    <div
+                      key={t.trip_id}
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                    >
+                      <p className="font-semibold text-slate-900">
+                        Trip {t.trip_id.slice(0, 8)} · {t.freshness} ·{" "}
+                        {t.prediction_method}
+                        {t.model_version ? ` (${t.model_version})` : ""}
+                      </p>
+                      <p className="mt-1 text-slate-600">
+                        Next: {t.next_stop_name ?? "—"} · ETA:{" "}
+                        {t.predicted_arrival
+                          ? new Date(t.predicted_arrival).toLocaleTimeString()
+                          : "Unavailable"}
+                        {t.delay_flag
+                          ? ` · Delayed ~${Math.round(t.delay_minutes ?? 0)} min`
+                          : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">
+                Recent Events (Delay / Arrival / Completion)
+              </h3>
+              {(etaOverviewQuery.data?.recent_events ?? []).length === 0 ? (
+                <p className="text-sm text-slate-500">No events recorded yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {(etaOverviewQuery.data?.recent_events ?? [])
+                    .slice(0, 6)
+                    .map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-slate-900">
+                            {ev.event_type}
+                          </span>
+                          <span className="text-slate-500">
+                            {new Date(ev.event_timestamp).toLocaleTimeString()}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-slate-600">
+                          {ev.logical_event_id}
+                        </p>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {(etaOverviewQuery.data?.failed_outbox ?? []).length > 0 && (
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+              <p className="font-semibold">Failed Outbox Deliveries</p>
+              {(etaOverviewQuery.data?.failed_outbox ?? []).map((f) => (
+                <p key={f.id} className="mt-1">
+                  Event {f.event_id.slice(0, 8)} (attempts: {f.attempt_count}):{" "}
+                  {f.last_error}
+                </p>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

@@ -16,6 +16,7 @@ class HealthResponse(BaseModel):
 class ReadinessChecks(BaseModel):
     postgres: DependencyStatus
     redis: DependencyStatus
+    ml_model: DependencyStatus | None = None
 
 
 class ReadinessResponse(BaseModel):

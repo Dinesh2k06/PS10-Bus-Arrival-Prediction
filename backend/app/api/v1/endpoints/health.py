@@ -3,6 +3,7 @@ from fastapi import APIRouter, Response, status
 from app.core.config import settings
 from app.core.database import check_postgres_connection
 from app.core.redis_client import check_redis_connection
+from app.ml.runtime_service import runtime_ml_service
 from app.schemas.health import (
     DependencyStatus,
     HealthResponse,
@@ -54,6 +55,12 @@ def get_readiness(response: Response) -> ReadinessResponse:
             redis=DependencyStatus(
                 status="up" if redis_ok else "down",
                 detail="ok" if redis_ok else redis_detail,
+            ),
+            ml_model=DependencyStatus(
+                status="up" if runtime_ml_service.is_ready else "fallback",
+                detail=runtime_ml_service.model_version
+                or runtime_ml_service.load_error
+                or "historical_baseline_fallback",
             ),
         ),
     )

@@ -36,3 +36,9 @@
 - **Chronological Split vs. Random Row Split:** Splitting individual GPS rows randomly leaks the same trip's speed and traffic into both train and test. Splitting whole trips chronologically (`350 / 75 / 75`) simulates real deployment on unseen future days.
 - **Training-Serving Skew Prevention:** Putting `FEATURE_COLUMNS`, `project_gps_onto_route`, and `compute_baseline_remaining_time` in `backend/app/ml/` guarantees offline training and Day 5 runtime inference compute identical features.
 - **Receipt-Time Causality:** Checking `receipt_timestamp <= prediction_time` ensures delayed GPS packets never leak into historical predictions that occurred before those packets arrived.
+
+
+## Day 5: Intelligent ETA Integration, Events & Reliable Notifications (2026-12-20)
+
+- **Key Concepts Applied:** Training-serving parity (`build_runtime_feature_row`), observation-anchored ETA fallback, geofence + two-observation arrival verification, transactional outbox with `SKIP LOCKED` + exponential retry (`5s`, `15s`, `30s`), and idempotent logical event keys (`uq_events_logical_id`, `uq_notifications_event_recipient`).
+- **Verification:** `30/30` backend tests, `5/5` ML tests, frontend TypeScript/ESLint/build, and all 6 Docker services (`postgres`, `redis`, `backend`, `frontend`, `celery-worker`, `celery-beat`) verified.

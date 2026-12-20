@@ -1,3 +1,4 @@
+from app.models.eta_events import EtaPrediction, EventOutbox, Notification, TripEvent
 from app.models.identity import (
     DeviceCredential,
     ParentStudentLink,
@@ -33,9 +34,12 @@ __all__ = [
     "DeletionRequest",
     "DeletionRequestStatus",
     "DeviceCredential",
+    "EtaPrediction",
+    "EventOutbox",
     "GpsRecord",
     "GpsValidationStatus",
     "ModelVersion",
+    "Notification",
     "ParentStudentLink",
     "Route",
     "RouteDirection",
@@ -50,6 +54,7 @@ __all__ = [
     "Student",
     "StudentAssignment",
     "Trip",
+    "TripEvent",
     "TripStatus",
     "TripStop",
     "User",

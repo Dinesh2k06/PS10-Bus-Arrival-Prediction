@@ -13,6 +13,8 @@ alembic==1.15.2
 
 # Cache & Messaging Client
 redis==5.2.1
+celery==5.4.0
+kombu==5.4.2
 
 # Authentication & Security (Day 2)
 PyJWT==2.15.0

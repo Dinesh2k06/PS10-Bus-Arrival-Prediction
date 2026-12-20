@@ -503,3 +503,103 @@ def review_deletion_request(
     db.commit()
     db.refresh(req)
     return DeletionRequestOut.model_validate(req)
+
+
+@router.get(
+    "/eta/overview",
+    summary="Admin overview of active trip ETAs, events, and notification outbox status",
+)
+def get_admin_eta_overview(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    from sqlalchemy import func
+    from app.models import EtaPrediction, EventOutbox, Trip, TripEvent, TripStatus
+    from app.services.eta_service import get_cached_trip_etas
+    from app.services.geo import compute_freshness
+    from app.services.gps_cache import get_latest_gps_with_fallback
+
+    active_trips = db.scalars(
+        select(Trip).where(
+            Trip.school_id == current_user.school_id,
+            Trip.status == TripStatus.ACTIVE,
+        )
+    ).all()
+
+    trip_summaries = []
+    for t in active_trips:
+        latest_gps = get_latest_gps_with_fallback(t.id, db)
+        rec_dt = (
+            datetime.fromisoformat(latest_gps["recorded_at"]) if latest_gps else None
+        )
+        freshness, age_sec = compute_freshness(rec_dt)
+        cached_etas = get_cached_trip_etas(t.id) or []
+        next_eta = next((e for e in cached_etas if not e.get("arrived")), None)
+        trip_summaries.append(
+            {
+                "trip_id": str(t.id),
+                "bus_id": str(t.bus_id),
+                "freshness": freshness.value,
+                "age_seconds": age_sec,
+                "prediction_method": next_eta.get("prediction_method")
+                if next_eta
+                else "UNAVAILABLE",
+                "model_version": next_eta.get("model_version") if next_eta else None,
+                "next_stop_name": next_eta.get("stop_name") if next_eta else None,
+                "predicted_arrival": next_eta.get("predicted_arrival")
+                if next_eta
+                else None,
+                "delay_minutes": next_eta.get("delay_minutes") if next_eta else None,
+                "delay_flag": next_eta.get("delay_flag") if next_eta else None,
+            }
+        )
+
+    recent_events = db.scalars(
+        select(TripEvent)
+        .where(TripEvent.school_id == current_user.school_id)
+        .order_by(TripEvent.created_at.desc())
+        .limit(20)
+    ).all()
+
+    outbox_counts = dict(
+        db.execute(
+            select(EventOutbox.delivery_status, func.count(EventOutbox.id))
+            .where(EventOutbox.school_id == current_user.school_id)
+            .group_by(EventOutbox.delivery_status)
+        ).all()
+    )
+    failed_outbox = db.scalars(
+        select(EventOutbox)
+        .where(
+            EventOutbox.school_id == current_user.school_id,
+            EventOutbox.delivery_status == "FAILED",
+        )
+        .order_by(EventOutbox.updated_at.desc())
+        .limit(10)
+    ).all()
+
+    return {
+        "active_trips": trip_summaries,
+        "recent_events": [
+            {
+                "id": str(ev.id),
+                "logical_event_id": ev.logical_event_id,
+                "trip_id": str(ev.trip_id),
+                "stop_id": str(ev.stop_id) if ev.stop_id else None,
+                "event_type": ev.event_type,
+                "event_timestamp": ev.event_timestamp.isoformat(),
+                "payload": ev.payload,
+            }
+            for ev in recent_events
+        ],
+        "outbox_counts": outbox_counts,
+        "failed_outbox": [
+            {
+                "id": str(o.id),
+                "event_id": str(o.event_id),
+                "attempt_count": o.attempt_count,
+                "last_error": o.last_error,
+            }
+            for o in failed_outbox
+        ],
+    }

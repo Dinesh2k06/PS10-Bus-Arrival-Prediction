@@ -66,7 +66,15 @@ class Settings(BaseSettings):
     GPS_FRESHNESS_STALE_SECONDS: int = 120
     GPS_FRESHNESS_OUTAGE_SECONDS: int = 600
     GPS_SIMULATION_INTERVAL_SECONDS: float = 10.0
-    GPS_DEFAULT_DWELL_SECONDS: float = 20.0
+    GPS_DEFAULT_DWELL_SECONDS: float = 45.0
+    GPS_DWELL_MIN_SECONDS: float = 30.0
+    GPS_DWELL_MAX_SECONDS: float = 120.0
+
+    # Day 5: Arrival, Delay & ML Runtime Configuration
+    GPS_ARRIVAL_GEOFENCE_METERS: float = 50.0
+    GPS_ARRIVAL_MAX_SPEED_KMH: float = 5.0
+    DELAY_THRESHOLD_SECONDS: int = 300
+    ML_ARTIFACTS_DIR: str = "/app/artifacts/models"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

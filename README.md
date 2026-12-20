@@ -117,3 +117,12 @@ An integrated web application providing school bus live tracking, stop-specific 
 - [docs/feature_engineering.md](docs/feature_engineering.md) — 14-feature contract & leakage prevention
 - [docs/model_evaluation.md](docs/model_evaluation.md) — Baseline vs. LightGBM test metrics & charts
 - [docs/gps_outage_prediction.md](docs/gps_outage_prediction.md) — Outage fallback & empirical uncertainty ranges
+
+
+## Day 5: Intelligent ETA Integration & Notifications
+
+- **25-Table Logical Schema Complete:** Added `eta_predictions`, `events`, `notifications`, and `event_outbox` (`b4c5d6e7f8a9`) with RLS on `notifications` and unique deduplication constraints.
+- **Runtime ML & Fallback:** `RuntimeMlService` loads `v1.0.0-day4` LightGBM artifacts from `/app/artifacts/models` on startup, validates SHA-256 checksums, and falls back to `compute_baseline_remaining_time` during `STALE` (`30–120s`) and `EXTENDED_OUTAGE` (`120–600s`) GPS conditions.
+- **Events & Celery Outbox:** Added `celery-worker` and `celery-beat` (`celery==5.4.0`, `kombu==5.4.2`) for 5-second freshness monitoring and transactional outbox notification delivery with 5s/15s/30s retries.
+- **Parent & Admin Portals:** Added prominent `ParentArrivalCard` (`HH:MM:SS` countdown), `ParentNotificationCentre`, SSE `eta_update` / `notification_update`, and `/api/v1/admin/eta/overview`.
+- **Verification:** `30/30` backend `pytest` tests passed, `5/5` ML `pytest` tests passed, `tsc --noEmit` (`0` errors), `npm run lint` (`0` errors/warnings), and all 6 Docker services running.

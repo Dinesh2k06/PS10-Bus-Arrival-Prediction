@@ -18,10 +18,92 @@ export type SimInternalState = components["schemas"]["SimInternalStateOut"];
 export type LatestGpsSnapshot = components["schemas"]["LatestGpsSnapshot"];
 export type GpsRecordItem = components["schemas"]["GpsRecordOut"];
 export type GpsIngestResult = components["schemas"]["GpsIngestResponse"];
-export type ParentTripContext = components["schemas"]["ParentTripContextOut"];
+export type ParentTripContext = components["schemas"]["ParentTripContextOut"] & {
+  etas?: StopEtaPrediction[];
+  server_time?: string | null;
+};
 export type GpsFreshness = components["schemas"]["GpsFreshness"];
 export type TrafficCondition = components["schemas"]["TrafficCondition"];
 export type GpsTestCaseType = components["schemas"]["GpsTestCaseType"];
+
+export interface StopEtaPrediction {
+  bus_id: string;
+  trip_id: string;
+  stop_id: string;
+  stop_name?: string | null;
+  stop_order?: number | null;
+  scheduled_arrival?: string | null;
+  predicted_arrival?: string | null;
+  remaining_time_seconds?: number | null;
+  observation_timestamp?: string | null;
+  prediction_timestamp: string;
+  gps_age_seconds?: number | null;
+  data_freshness: string;
+  prediction_method: string;
+  model_version?: string | null;
+  confidence: string;
+  delay_minutes?: number | null;
+  delay_flag?: boolean | null;
+  is_estimate: boolean;
+  is_approximate: boolean;
+  awaiting_confirmation: boolean;
+  arrived: boolean;
+  actual_arrival?: string | null;
+  event_id?: string | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  event_id: string;
+  trip_id: string;
+  stop_id?: string | null;
+  notification_type: string;
+  message: string;
+  read_at?: string | null;
+  delivery_status: string;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  total: number;
+  unread_count: number;
+}
+
+export interface UnreadCountResponse {
+  unread_count: number;
+}
+
+export interface AdminEtaOverview {
+  active_trips: Array<{
+    trip_id: string;
+    bus_id: string;
+    freshness: string;
+    age_seconds: number | null;
+    prediction_method: string;
+    model_version: string | null;
+    next_stop_name: string | null;
+    predicted_arrival: string | null;
+    delay_minutes: number | null;
+    delay_flag: boolean | null;
+  }>;
+  recent_events: Array<{
+    id: string;
+    logical_event_id: string;
+    trip_id: string;
+    stop_id: string | null;
+    event_type: string;
+    event_timestamp: string;
+    payload: Record<string, unknown>;
+  }>;
+  outbox_counts: Record<string, number>;
+  failed_outbox: Array<{
+    id: string;
+    event_id: string;
+    attempt_count: number;
+    last_error: string | null;
+  }>;
+}
 
 const LAST_REFRESH_TS_KEY = "ps10_last_auth_refresh_ms";
 const AUTH_NO_REFRESH_PATHS = new Set([

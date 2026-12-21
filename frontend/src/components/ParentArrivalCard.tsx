@@ -92,7 +92,7 @@ export default function ParentArrivalCard({
 
   if (tripCancelled) {
     return (
-      <Card className="border-red-200 bg-red-50/50 p-5 sm:p-6">
+      <Card className="border-red-200 bg-red-50/50 p-5 sm:p-6 dark:border-red-800/60 dark:bg-red-950/35">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge
             tone="error"
@@ -100,21 +100,21 @@ export default function ParentArrivalCard({
           >
             {t.statusCancelled}
           </StatusBadge>
-          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+          <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]" aria-live="off">
             {currentClockIst}
           </span>
         </div>
-        <h2 className="mt-2 text-xl font-bold text-[#0F172A]">
+        <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {t.statusCancelled}
         </h2>
-        <p className="mt-1 text-sm text-[#64748B]">{t.msgCancelled}</p>
+        <p className="mt-1 text-sm text-[#64748B] dark:text-[#CBD5E1]">{t.msgCancelled}</p>
       </Card>
     );
   }
 
   if (tripCompleted) {
     return (
-      <Card className="border-emerald-200 bg-emerald-50/60 p-5 sm:p-6">
+      <Card className="border-emerald-200 bg-emerald-50/60 p-5 sm:p-6 dark:border-emerald-800/60 dark:bg-emerald-950/35">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge
             tone="success"
@@ -122,14 +122,14 @@ export default function ParentArrivalCard({
           >
             {t.statusCompleted}
           </StatusBadge>
-          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+          <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]" aria-live="off">
             {currentClockIst}
           </span>
         </div>
-        <h2 className="mt-2 text-xl font-bold text-[#0F172A]">
+        <h2 className="mt-2 text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {t.statusCompleted}
         </h2>
-        <p className="mt-1 text-sm text-[#64748B]">{t.msgCompleted}</p>
+        <p className="mt-1 text-sm text-[#64748B] dark:text-[#CBD5E1]">{t.msgCompleted}</p>
       </Card>
     );
   }
@@ -139,21 +139,21 @@ export default function ParentArrivalCard({
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusBadge tone="neutral">{t.noActiveTripTitle}</StatusBadge>
-          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+          <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]" aria-live="off">
             {currentClockIst}
           </span>
         </div>
-        <h2 className="mt-2 text-lg font-bold text-[#0F172A]">
+        <h2 className="mt-2 text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {t.noActiveTripTitle}
         </h2>
-        <p className="mt-1 text-sm text-[#64748B]">{t.noActiveTripDesc}</p>
+        <p className="mt-1 text-sm text-[#64748B] dark:text-[#CBD5E1]">{t.noActiveTripDesc}</p>
       </Card>
     );
   }
 
   if (eta?.arrived || eta?.stop_lifecycle_status === "ARRIVED_CONFIRMED") {
     return (
-      <Card className="border-emerald-200 bg-emerald-50/60 p-5 sm:p-6">
+      <Card className="border-emerald-200 bg-emerald-50/60 p-5 sm:p-6 dark:border-emerald-800/60 dark:bg-emerald-950/35">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
@@ -166,14 +166,14 @@ export default function ParentArrivalCard({
               <StatusBadge tone="primary">{t.demoModeBadge}</StatusBadge>
             )}
           </div>
-          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+          <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]" aria-live="off">
             {currentClockIst}
           </span>
         </div>
-        <h2 className="mt-2 text-2xl font-bold text-[#0F172A]">
+        <h2 className="mt-2 text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           Bus arrived at {formatClockTime(eta.actual_arrival, locale)}
         </h2>
-        <p className="mt-1 text-sm text-[#64748B]">
+        <p className="mt-1 text-sm text-[#64748B] dark:text-[#CBD5E1]">
           {busCode} · {stopName ?? eta.stop_name ?? "—"} · {t.scheduledPickup}:{" "}
           {schedTimeText}
         </p>

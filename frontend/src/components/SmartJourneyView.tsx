@@ -345,8 +345,8 @@ export default function SmartJourneyView({
                             : isArrived || isPassed
                               ? "text-[#16A34A]"
                               : isLandmark
-                                ? "text-[#64748B]"
-                                : "text-slate-500"
+                                ? "text-[#64748B] dark:text-[#94A3B8]"
+                                : "text-slate-500 dark:text-[#94A3B8]"
                         }`}
                         aria-hidden="true"
                       />

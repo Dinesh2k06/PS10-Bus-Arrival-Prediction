@@ -92,3 +92,9 @@
 - **Dark-Mode Contrast Fixes**: Resolved white-on-white and light-only surface/text/input/button defects across `JourneyAssistantPanel.tsx`, `ParentArrivalCard.tsx`, `ParentNotificationCentre.tsx`, `SmartJourneyView.tsx`, `parent/page.tsx`, `admin/page.tsx`, `admin/simulator/page.tsx`, and Leaflet popup/zoom CSS in `globals.css`.
 - **Live Map & Fleet Map Enhancements**: Added shared SVG `DivIcon` builders (`frontend/src/lib/map-icons.ts`) with distinct Live/Stopped/Delayed/Stale/Unavailable bus markers, Depot/School/Stop/Landmark icons, travelled vs remaining polylines, info overlay, collapsible Legend, and Expand/Collapse view (`docs/live_map_design.md`).
 - **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.
+
+
+## Stage E3.4.2 – Final Dark Mode Conditional State Correction (December 21, 2026)
+- **Root Cause**: Early-return branches in `ParentArrivalCard.tsx` (`tripCancelled`, `tripCompleted`, `!hasActiveTrip`, `ARRIVED_CONFIRMED`) still used light-only tinted backgrounds (`bg-emerald-50/60`, `bg-red-50/50`) and `#0F172A`/`#64748B` text without `dark:` overrides, causing dark text on light-tinted or dark cards.
+- **Fixes**: Added full `dark:` surface, border, primary (`#F1F5F9`), secondary (`#CBD5E1`), and muted (`#94A3B8`) classes to all `ParentArrivalCard.tsx` branches, plus remaining light-only elements in `parent/page.tsx`, `admin/page.tsx`, `page.tsx`, and `SmartJourneyView.tsx`.
+- **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.

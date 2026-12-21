@@ -202,50 +202,50 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#29384D] dark:bg-[#18263B]">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-800">
+                <span className="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   Frontend (Next.js)
                 </span>
                 <StatusBadge state="connected" />
               </div>
-              <p className="mt-2 text-xs text-slate-600">
+              <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
                 App Router active · Day 1 foundation UI
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#29384D] dark:bg-[#18263B]">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-800">
+                <span className="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   Backend (FastAPI)
                 </span>
                 <StatusBadge state={status.backend} />
               </div>
-              <p className="mt-2 text-xs text-slate-600">
+              <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
                 {status.backendDetail}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#29384D] dark:bg-[#18263B]">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-800">
+                <span className="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   Database (PostgreSQL)
                 </span>
                 <StatusBadge state={status.postgres} />
               </div>
-              <p className="mt-2 text-xs text-slate-600">
+              <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
                 {status.postgresDetail}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#29384D] dark:bg-[#18263B]">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-slate-800">
+                <span className="text-sm font-semibold text-slate-800 dark:text-[#F1F5F9]">
                   Cache &amp; Broker (Redis)
                 </span>
                 <StatusBadge state={status.redis} />
               </div>
-              <p className="mt-2 text-xs text-slate-600">
+              <p className="mt-2 text-xs text-slate-600 dark:text-[#94A3B8]">
                 {status.redisDetail}
               </p>
             </div>

@@ -471,7 +471,7 @@ export default function ParentPage() {
         <div
           role="tablist"
           aria-label="Tracking view mode"
-          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-[#29384D] dark:bg-[#111C2E]"
         >
           <button
             type="button"

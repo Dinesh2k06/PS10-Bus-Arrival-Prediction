@@ -715,7 +715,7 @@ export default function AdminPage() {
                                   }),
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100"
+                            className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                           >
                             <XCircle className="h-3 w-3" />
                             Cancel
@@ -1380,7 +1380,7 @@ export default function AdminPage() {
 
             <div className="mt-3 space-y-2 text-xs">
               {(etaOverviewQuery.data?.failed_outbox ?? []).length === 0 ? (
-                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-800">
+                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>No failed outbox deliveries.</span>
                 </div>
@@ -1388,13 +1388,13 @@ export default function AdminPage() {
                 (etaOverviewQuery.data?.failed_outbox ?? []).map((o) => (
                   <div
                     key={o.id}
-                    className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3"
+                    className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800/60 dark:bg-red-950/40"
                   >
                     <div>
-                      <p className="font-semibold text-red-900">
+                      <p className="font-semibold text-red-900 dark:text-red-300">
                         Event {o.event_id} (Attempts: {o.attempt_count})
                       </p>
-                      <p className="text-red-700">{o.last_error ?? "Error"}</p>
+                      <p className="text-red-700 dark:text-red-400">{o.last_error ?? "Error"}</p>
                     </div>
                     <Button
                       size="sm"

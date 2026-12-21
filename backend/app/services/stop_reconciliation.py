@@ -15,6 +15,7 @@ from app.models import (
     GpsValidationStatus,
     Route,
     Schedule,
+    ShiftType,
     Stop,
     Trip,
     TripEvent,
@@ -150,6 +151,11 @@ def reconcile_trip_stops_from_gps_history(
     completion_event: TripEvent | None = None
     changed = False
 
+    schedule = db.scalar(
+        select(Schedule).where(Schedule.id == trip.schedule_id)
+    )
+    is_morning = schedule is not None and schedule.shift == ShiftType.MORNING
+
     # 1. Check historical verified arrival for each unresolved stop in order
     for idx, ts in enumerate(trip_stops):
         if ts.lifecycle_status == "ARRIVED_CONFIRMED" or ts.actual_arrival_at is not None:
@@ -197,23 +203,25 @@ def reconcile_trip_stops_from_gps_history(
                 ts.reconciled_from_gps_outage = ts.reconciled_from_gps_outage or from_outage
                 changed = True
 
-                ev = _create_event_with_outbox(
-                    db,
-                    logical_event_id=f"{trip.id}-{stop.id}-ARRIVAL",
-                    school_id=trip.school_id,
-                    trip_id=trip.id,
-                    stop_id=stop.id,
-                    event_type="ARRIVAL",
-                    event_timestamp=t_curr,
-                    payload={
-                        "stop_name": stop.name,
-                        "stop_sequence": ts.stop_sequence,
-                        "actual_arrival_at": t_curr.isoformat(),
-                        "reconciled_from_gps_outage": ts.reconciled_from_gps_outage,
-                    },
-                )
-                if ev is not None:
-                    arrival_events.append(ev)
+                is_final_stop = idx == len(trip_stops) - 1
+                if not (is_morning and is_final_stop and stop.is_school_stop):
+                    ev = _create_event_with_outbox(
+                        db,
+                        logical_event_id=f"{trip.id}-{stop.id}-ARRIVAL",
+                        school_id=trip.school_id,
+                        trip_id=trip.id,
+                        stop_id=stop.id,
+                        event_type="ARRIVAL",
+                        event_timestamp=t_curr,
+                        payload={
+                            "stop_name": stop.name,
+                            "stop_sequence": ts.stop_sequence,
+                            "actual_arrival_at": t_curr.isoformat(),
+                            "reconciled_from_gps_outage": ts.reconciled_from_gps_outage,
+                        },
+                    )
+                    if ev is not None:
+                        arrival_events.append(ev)
                 break
 
     # 2. Evaluate latest sustained verified progress for PASSED_UNCONFIRMED / APPROACHING
@@ -280,19 +288,38 @@ def reconcile_trip_stops_from_gps_history(
             actor_user_id=None,
             request_id=f"verified-complete-{trip.id}",
         )
-        completion_event = _create_event_with_outbox(
-            db,
-            logical_event_id=f"{trip.id}-TRIP-COMPLETED",
-            school_id=trip.school_id,
-            trip_id=trip.id,
-            stop_id=final_ts.stop_id,
-            event_type="TRIP_COMPLETED",
-            event_timestamp=final_ts.actual_arrival_at or ts_now,
-            payload={
-                "stop_id": str(final_ts.stop_id),
-                "completed_at": (final_ts.actual_arrival_at or ts_now).isoformat(),
-            },
-        )
+        final_stop = stop_map.get(final_ts.stop_id)
+        final_ts_at = final_ts.actual_arrival_at or ts_now
+        if is_morning:
+            completion_event = _create_event_with_outbox(
+                db,
+                logical_event_id=f"{trip.id}-SCHOOL_ARRIVAL",
+                school_id=trip.school_id,
+                trip_id=trip.id,
+                stop_id=final_ts.stop_id,
+                event_type="SCHOOL_ARRIVAL",
+                event_timestamp=final_ts_at,
+                payload={
+                    "stop_id": str(final_ts.stop_id),
+                    "stop_name": final_stop.name if final_stop else "School",
+                    "actual_arrival_at": final_ts_at.isoformat(),
+                },
+            )
+        else:
+            completion_event = _create_event_with_outbox(
+                db,
+                logical_event_id=f"{trip.id}-COMPLETION",
+                school_id=trip.school_id,
+                trip_id=trip.id,
+                stop_id=final_ts.stop_id,
+                event_type="COMPLETION",
+                event_timestamp=final_ts_at,
+                payload={
+                    "stop_id": str(final_ts.stop_id),
+                    "destination_stop": final_stop.name if final_stop else "Final Stop",
+                    "completed_at": final_ts_at.isoformat(),
+                },
+            )
         invalidate_eta_cache(trip.id)
         invalidate_trip_gps_cache(trip.id)
         changed = True

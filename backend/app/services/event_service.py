@@ -252,6 +252,48 @@ def _build_parent_message_for_students(
         else ""
     )
 
+    if event.event_type == "TRIP_STARTED":
+        if direction == "EVENING":
+            return (
+                f"Journey started – {students_label} ({bus_code}): "
+                f"{students_label}'s evening bus journey has started from school."
+            )
+        return (
+            f"Journey started – {students_label} ({bus_code}): "
+            f"{students_label}'s bus {bus_code} has started its morning journey from the depot."
+        )
+    if event.event_type == "GET_READY":
+        mins = max(1, int(round(float(payload.get("eta_minutes", 10)))))
+        return (
+            f"Get ready – {students_label} ({bus_code} | {dir_label}): "
+            f"{students_label}'s bus is expected to arrive at {stop_label} in approximately {mins} minutes. Please get ready."
+        )
+    if event.event_type == "PROCEED_TO_STOP":
+        mins = max(1, int(round(float(payload.get("eta_minutes", 5)))))
+        stop_kind = "drop-off stop" if direction == "EVENING" else "pickup stop"
+        return (
+            f"Proceed to stop – {students_label} ({bus_code} | {dir_label}): "
+            f"{students_label}'s bus is approximately {mins} minutes away. Please proceed safely to your assigned {stop_kind} ({stop_label})."
+        )
+    if event.event_type == "BUS_NEARBY":
+        return (
+            f"Bus nearby – {students_label} ({bus_code} | {dir_label}): "
+            f"{bus_code} is approaching {students_label}'s assigned stop ({stop_label}). Please be ready."
+        )
+    if event.event_type == "SCHOOL_ARRIVAL":
+        arr_ts_raw = payload.get("actual_arrival_at")
+        arr_str = ""
+        if arr_ts_raw:
+            try:
+                arr_dt = datetime.fromisoformat(str(arr_ts_raw).replace("Z", "+00:00"))
+                arr_ist = arr_dt.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%I:%M %p")
+                arr_str = f" at {arr_ist}"
+            except ValueError:
+                pass
+        return (
+            f"School arrival – {students_label} ({bus_code}): "
+            f"{bus_code} has arrived at school{arr_str}. {students_label}'s assigned morning bus journey is complete."
+        )
     if event.event_type == "DELAY":
         mins = max(1, int(round(float(delay_minutes or payload.get("delay_minutes", 6)))))
         prefix = "Estimated: " if payload.get("is_estimate") else ""
@@ -279,10 +321,10 @@ def _build_parent_message_for_students(
             f"Your child's bus has passed {stop_label}, but arrival could not be confirmed due to missing GPS evidence."
         )
     if event.event_type == "COMPLETION":
-        dest = payload.get("destination_stop") or "its scheduled destination"
+        dest = payload.get("destination_stop") or "its final scheduled stop"
         return (
-            f"Trip completed – {students_label} ({bus_code} | {dir_label}): "
-            f"Your child's bus has reached {dest}."
+            f"Route completed – {students_label} ({bus_code} | {dir_label}): "
+            f"The {dir_label} bus route has reached {dest}."
         )
     return f"School bus update – {students_label} ({bus_code})."
 
@@ -305,7 +347,18 @@ def _authorised_parent_students_for_event(
         )
         .order_by(Student.student_code.asc())
     )
-    if event.event_type in ("DELAY", "ARRIVAL", "STOP_PASSED_UNCONFIRMED") and event.stop_id is not None:
+    if (
+        event.event_type
+        in (
+            "DELAY",
+            "ARRIVAL",
+            "STOP_PASSED_UNCONFIRMED",
+            "GET_READY",
+            "PROCEED_TO_STOP",
+            "BUS_NEARBY",
+        )
+        and event.stop_id is not None
+    ):
         stmt = stmt.where(StudentAssignment.stop_id == event.stop_id)
 
     grouped: dict[uuid.UUID, list[Student]] = {}

@@ -76,3 +76,8 @@
 - **Root Cause**: `gps_ingest.py` required `freshness == LIVE` for arrival confirmation, and `eta_service.py` only checked `actual_arrival_at is not None`, causing passed stops after GPS outages to continue receiving increasing LightGBM ETAs and countdowns.
 - **Fix**: Implemented chronological `ACCEPTED` GPS history reconciliation (`stop_reconciliation.py`), persistent `trip_stops.lifecycle_status`, `eta_eligible` enforcement, monotonic `state_revision` SSE guards, and distinct `PASSED_UNCONFIRMED` UI/assistant/notification states.
 - **Verification**: 45/45 backend tests + 5/5 ML tests = 50/50 passed.
+
+
+## Stage E3.3 – Intelligent Journey Notifications (December 21, 2026)
+- **Architecture**: Built `backend/app/services/journey_notifications.py` reusing `TripEvent`, `EventOutbox`, Celery worker/beat, Redis SSE, and `Notification` deduplication without extra DB migrations.
+- **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; TypeScript, ESLint, and Docker production build passed.

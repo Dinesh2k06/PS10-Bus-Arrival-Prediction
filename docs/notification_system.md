@@ -11,3 +11,8 @@
 - APIs: `GET /api/v1/parent/notifications`, `GET /api/v1/parent/notifications/unread-count`, `POST /api/v1/parent/notifications/{id}/read`, `POST /api/v1/parent/notifications/read-all`.
 - PostgreSQL RLS (`notifications_parent_policy`) and explicit backend ownership checks prevent cross-parent access.
 - SSE (`/api/v1/parent/trips/{trip_id}/stream`) delivers `snapshot`, `gps_update`, `freshness_update`, `eta_update` (filtered to the parent's assigned stops), `notification_update`, and `trip_status`.
+
+
+## Stage E3.3 Lifecycle & Preparation Notifications
+- Added `TRIP_STARTED`, `GET_READY` (`<= 10m`), `PROCEED_TO_STOP` (`<= 5m`), `BUS_NEARBY` (`<= 500m`), and `SCHOOL_ARRIVAL` (replacing redundant morning `COMPLETION`).
+- Enforced `BUS_NEARBY > PROCEED_TO_STOP > GET_READY` priority with `PREPARATION_SUPPRESSED` markers and `GpsFreshness.LIVE` gating.

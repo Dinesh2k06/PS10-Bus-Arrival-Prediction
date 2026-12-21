@@ -2,7 +2,7 @@ import json
 from functools import lru_cache
 from typing import Annotated, Any
 
-from pydantic import computed_field, field_validator
+from pydantic import computed_field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -75,6 +75,23 @@ class Settings(BaseSettings):
     GPS_ARRIVAL_MAX_SPEED_KMH: float = 5.0
     DELAY_THRESHOLD_SECONDS: int = 300
     ML_ARTIFACTS_DIR: str = "/app/artifacts/models_v2"
+
+    # E3.3: Intelligent Journey Notification Thresholds
+    NOTIFICATION_GET_READY_MINUTES: int = 10
+    NOTIFICATION_PROCEED_TO_STOP_MINUTES: int = 5
+    NOTIFICATION_BUS_NEARBY_METRES: float = 500.0
+
+    @model_validator(mode="after")
+    def validate_notification_thresholds(self) -> "Settings":
+        if self.NOTIFICATION_PROCEED_TO_STOP_MINUTES < 1:
+            raise ValueError("NOTIFICATION_PROCEED_TO_STOP_MINUTES must be >= 1")
+        if self.NOTIFICATION_GET_READY_MINUTES <= self.NOTIFICATION_PROCEED_TO_STOP_MINUTES:
+            raise ValueError(
+                "NOTIFICATION_GET_READY_MINUTES must be greater than NOTIFICATION_PROCEED_TO_STOP_MINUTES"
+            )
+        if self.NOTIFICATION_BUS_NEARBY_METRES <= 0.0:
+            raise ValueError("NOTIFICATION_BUS_NEARBY_METRES must be > 0")
+        return self
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

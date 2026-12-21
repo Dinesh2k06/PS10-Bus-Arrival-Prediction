@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   Bell,
+  BellRing,
   Bus,
   Check,
   CheckCheck,
@@ -11,6 +13,10 @@ import {
   Flag,
   GraduationCap,
   MapPin,
+  Navigation,
+  PlayCircle,
+  Radio,
+  School,
 } from "lucide-react";
 import {
   Button,
@@ -35,16 +41,68 @@ interface ParentNotificationCentreProps {
   locale: Locale;
 }
 
-function notifMeta(type: string): { tone: BadgeTone; icon: typeof Bell } {
+function notifMeta(
+  type: string,
+  locale: Locale
+): { tone: BadgeTone; icon: typeof Bell; label: string } {
+  const ta = locale === "ta";
   switch (type) {
+    case "TRIP_STARTED":
+      return {
+        tone: "primary",
+        icon: PlayCircle,
+        label: ta ? "பயணம் தொடங்கியது" : "Journey Started",
+      };
+    case "GET_READY":
+      return {
+        tone: "primary",
+        icon: BellRing,
+        label: ta ? "தயாராக இருங்கள்" : "Get Ready",
+      };
+    case "PROCEED_TO_STOP":
+      return {
+        tone: "warning",
+        icon: Navigation,
+        label: ta ? "நிறுத்தத்திற்குச் செல்லுங்கள்" : "Proceed to Stop",
+      };
+    case "BUS_NEARBY":
+      return {
+        tone: "warning",
+        icon: Radio,
+        label: ta ? "பேருந்து அருகில் உள்ளது" : "Bus Nearby",
+      };
     case "DELAY":
-      return { tone: "warning", icon: Clock };
+      return {
+        tone: "warning",
+        icon: Clock,
+        label: ta ? "தாமதம்" : "Delay",
+      };
     case "ARRIVAL":
-      return { tone: "success", icon: MapPin };
+      return {
+        tone: "success",
+        icon: MapPin,
+        label: ta ? "வருகை உறுதி" : "Arrival",
+      };
+    case "STOP_PASSED_UNCONFIRMED":
+      return {
+        tone: "warning",
+        icon: AlertTriangle,
+        label: ta ? "கடந்தது (உறுதி இல்லை)" : "Passed Unconfirmed",
+      };
+    case "SCHOOL_ARRIVAL":
+      return {
+        tone: "success",
+        icon: School,
+        label: ta ? "பள்ளி வருகை" : "School Arrival",
+      };
     case "COMPLETION":
-      return { tone: "primary", icon: Flag };
+      return {
+        tone: "primary",
+        icon: Flag,
+        label: ta ? "பயணம் நிறைவு" : "Journey Completed",
+      };
     default:
-      return { tone: "neutral", icon: Bell };
+      return { tone: "neutral", icon: Bell, label: type };
   }
 }
 
@@ -192,7 +250,7 @@ export default function ParentNotificationCentre({
         <ul className="space-y-2.5">
           {items.map((n) => {
             const isUnread = !n.read_at;
-            const meta = notifMeta(n.notification_type);
+            const meta = notifMeta(n.notification_type, locale);
             const Icon = meta.icon;
             const studentLabel =
               n.student_names && n.student_names.length > 0
@@ -226,7 +284,7 @@ export default function ParentNotificationCentre({
                       tone={meta.tone}
                       icon={<Icon className="h-3 w-3" aria-hidden="true" />}
                     >
-                      {n.notification_type}
+                      {meta.label}
                     </StatusBadge>
                     <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-[#0F172A]">
                       <GraduationCap className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />

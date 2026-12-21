@@ -70,3 +70,7 @@ Base URL: `/api/v1` · Interactive Docs: `/docs` (Swagger UI), `/redoc` (ReDoc),
 ## Stage E3.2 ETA & SSE Contract Additions
 - `StopEtaPrediction` now includes `stop_lifecycle_status` (`UPCOMING | APPROACHING | ARRIVED_CONFIRMED | PASSED_UNCONFIRMED`), `eta_eligible` (bool), `passed_without_confirmation` (bool), `reconciled_from_gps_outage` (bool), and monotonic `state_revision` (int).
 - SSE `eta_update` payload includes `state_revision` to prevent stale out-of-order updates from restoring countdowns for resolved stops.
+
+
+## Stage E3.3 Notification Types
+- `GET /api/v1/parent/notifications` now returns `TRIP_STARTED`, `GET_READY`, `PROCEED_TO_STOP`, `BUS_NEARBY`, `DELAY`, `ARRIVAL`, `STOP_PASSED_UNCONFIRMED`, `SCHOOL_ARRIVAL`, and `COMPLETION` with student-specific context.

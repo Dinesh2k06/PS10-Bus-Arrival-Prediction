@@ -118,6 +118,10 @@ def create_trip_from_schedule(
     )
     db.commit()
     db.refresh(trip)
+    if auto_start:
+        from app.services.journey_notifications import record_trip_started_event
+
+        record_trip_started_event(db, trip=trip, now=now)
     return trip
 
 
@@ -177,6 +181,10 @@ def transition_trip_status(
         )
 
     db.refresh(trip)
+    if new_status == TripStatus.ACTIVE:
+        from app.services.journey_notifications import record_trip_started_event
+
+        record_trip_started_event(db, trip=trip, now=now)
     if new_status in (TripStatus.COMPLETED, TripStatus.CANCELLED):
         invalidate_trip_gps_cache(trip.id)
 

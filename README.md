@@ -168,3 +168,9 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Chronological Reconciliation**: `backend/app/services/stop_reconciliation.py` processes `ACCEPTED` GPS history chronologically on every ingest/reconnect to confirm historical arrivals (`ARRIVED_CONFIRMED` with historical observation timestamp) or mark unconfirmed passed stops (`PASSED_UNCONFIRMED`) without fabricating `actual_arrival_at` or `ARRIVAL` events.
 - **ETA Eligibility & UI**: `eta_service.py` skips LightGBM/baseline inference and suppresses delay flags for `ARRIVED_CONFIRMED` and `PASSED_UNCONFIRMED` stops; `ParentArrivalCard.tsx`, `SmartJourneyView.tsx`, `assistant_service.py`, and `parent/page.tsx` SSE ordering prevent any countdown for passed stops.
 - **Verification**: **50/50 automated tests passed** (45 backend + 5 ML); TypeScript, ESLint, and Docker production build passed.
+
+
+## Stage E3.3 – Intelligent Journey Notifications
+- **Lifecycle Events**: Implemented `TRIP_STARTED`, `GET_READY` (`<= 10m`), `PROCEED_TO_STOP` (`<= 5m`), `BUS_NEARBY` (`<= 500m`), and `SCHOOL_ARRIVAL` alongside `DELAY`, `ARRIVAL`, `STOP_PASSED_UNCONFIRMED`, and evening `COMPLETION`.
+- **Priority & Protection**: `BUS_NEARBY > PROCEED_TO_STOP > GET_READY` with `PREPARATION_SUPPRESSED` persistence, `uq_events_logical_id` fluctuation deduplication, and `GpsFreshness.LIVE` outage/replay gating.
+- **UI & Verification**: Updated `ParentNotificationCentre.tsx` with distinct icons and EN/TA labels for all 9 notification types; **54/54 automated tests passed** (49 backend + 5 ML).

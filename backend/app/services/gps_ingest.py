@@ -6,13 +6,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.ml.feature_contract import project_gps_onto_route
 from app.models import Bus, GpsRecord, GpsValidationStatus, Trip, TripStatus
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
 from app.services.eta_service import compute_and_store_trip_etas
 from app.services.event_service import record_delay_events_from_etas
 from app.services.geo import GpsFreshness, compute_freshness, haversine_km
 from app.services.gps_cache import publish_trip_event, update_latest_gps_cache
-from app.services.stop_reconciliation import reconcile_trip_stops_from_gps_history
+from app.services.journey_notifications import evaluate_preparation_notifications
+from app.services.stop_reconciliation import (
+    _route_geometry_and_stop_distances,
+    reconcile_trip_stops_from_gps_history,
+)
 
 
 def _is_same_payload(existing: GpsRecord, payload: GpsIngestRequest) -> bool:
@@ -246,6 +251,23 @@ def ingest_gps_observation(
                 force_recompute=reconciled_changed,
             )
             record_delay_events_from_etas(db, trip=trip, predictions=preds, now=now)
+            if preds and freshness == GpsFreshness.LIVE:
+                waypoints, cum_m, _, stop_dist_m = _route_geometry_and_stop_distances(
+                    db, trip
+                )
+                if waypoints:
+                    _, bus_prog_m, _ = project_gps_onto_route(
+                        record.latitude, record.longitude, waypoints, cum_m
+                    )
+                    evaluate_preparation_notifications(
+                        db,
+                        trip=trip,
+                        predictions=preds,
+                        latest_gps=record,
+                        bus_progress_m=bus_prog_m,
+                        stop_dist_m=stop_dist_m,
+                        now=now,
+                    )
             if preds:
                 publish_trip_event(
                     trip.id,

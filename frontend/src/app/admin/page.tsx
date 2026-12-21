@@ -38,6 +38,8 @@ import {
   type FleetOverviewResponse,
   type OfflineAnalyticsResponse,
   type RuntimeMonitoringResponse,
+  type ScheduleCalibrationApplyResponse,
+  type ScheduleCalibrationPreviewResponse,
   type StudentAssignmentItem,
   type UserProfile,
 } from "@/lib/api-client";
@@ -80,6 +82,8 @@ export default function AdminPage() {
     stopId: string;
     time: string;
   } | null>(null);
+  const [calibBufferSec, setCalibBufferSec] = useState<number>(30);
+  const [calibExpandedId, setCalibExpandedId] = useState<string | null>(null);
 
   const meQuery = useQuery({
     queryKey: ["auth", "me"],
@@ -143,6 +147,15 @@ export default function AdminPage() {
     queryKey: ["admin", "schedules", "detail"],
     queryFn: () =>
       apiFetch<AdminScheduleDetail[]>("/api/v1/admin/schedules/detail"),
+    enabled: isAdmin && activeSection === "routes",
+  });
+
+  const calibrationPreviewQuery = useQuery({
+    queryKey: ["admin", "schedules", "calibration-preview", calibBufferSec],
+    queryFn: () =>
+      apiFetch<ScheduleCalibrationPreviewResponse>(
+        `/api/v1/admin/schedules/calibration-preview?buffer_seconds_per_segment=${calibBufferSec}`
+      ),
     enabled: isAdmin && activeSection === "routes",
   });
 
@@ -241,6 +254,33 @@ export default function AdminPage() {
       setBannerMessage("Scheduled stop arrival updated.");
       queryClient.invalidateQueries({
         queryKey: ["admin", "schedules", "detail"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "schedules", "calibration-preview"],
+      });
+    },
+  });
+
+  const applyCalibrationMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<ScheduleCalibrationApplyResponse>(
+        "/api/v1/admin/schedules/calibration-apply",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            buffer_seconds_per_segment: calibBufferSec,
+            min_segment_seconds: 120,
+            confirm_apply: true,
+          }),
+        }
+      ),
+    onSuccess: (res) => {
+      setBannerMessage(res.message);
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "schedules", "detail"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "schedules", "calibration-preview"],
       });
     },
   });
@@ -842,6 +882,184 @@ export default function AdminPage() {
                 >
                   Cancel
                 </Button>
+              </div>
+            )}
+          </Card>
+
+          {/* SCHEDULE CALIBRATION PREVIEW & APPROVAL */}
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Route-Specific Schedule Calibration (Preview Mode)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Uses V2 training segment speeds, stop dwell, and buffer. Morning schedules calculate backwards from target school arrival; evening schedules calculate forward from school departure.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <label className="flex items-center gap-1.5 text-slate-600">
+                  Buffer/seg (s):
+                  <input
+                    type="number"
+                    min={0}
+                    max={300}
+                    step={15}
+                    value={calibBufferSec}
+                    onChange={(e) =>
+                      setCalibBufferSec(Math.max(0, Number(e.target.value) || 0))
+                    }
+                    className="w-16 rounded border border-slate-300 px-2 py-1"
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  disabled={applyCalibrationMutation.isPending}
+                  onClick={() =>
+                    setConfirmAction({
+                      title: "Apply Calibrated Schedules?",
+                      description:
+                        "This updates Schedule and ScheduleStop rows for future trips only and records an audit snapshot. Active trips, completed trips, TripStop snapshots, and existing notifications remain untouched.",
+                      onConfirm: () => applyCalibrationMutation.mutate(),
+                    })
+                  }
+                >
+                  Review &amp; Apply Calibration
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">Schedule</th>
+                    <th className="px-3 py-2">Current Dep → End</th>
+                    <th className="px-3 py-2">Recommended Dep → End</th>
+                    <th className="px-3 py-2">Dep Diff</th>
+                    <th className="px-3 py-2">Duration</th>
+                    <th className="px-3 py-2">Feasibility</th>
+                    <th className="px-3 py-2">Segments</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(calibrationPreviewQuery.data?.schedules ?? []).map((item) => (
+                    <tr key={item.schedule_id}>
+                      <td className="px-3 py-2 font-semibold text-slate-900">
+                        {item.schedule_code} ({item.route_code})
+                        <span className="block text-[10px] font-normal text-slate-500">
+                          {item.shift} · {item.total_distance_km} km
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">
+                        {item.current_departure_time} → {item.current_end_time}
+                      </td>
+                      <td className="px-3 py-2 font-semibold text-[#163D91] tabular-nums">
+                        {item.recommended_departure_time} →{" "}
+                        {item.recommended_end_time}
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">
+                        {item.departure_diff_minutes > 0 ? "+" : ""}
+                        {item.departure_diff_minutes}m
+                      </td>
+                      <td className="px-3 py-2 tabular-nums">
+                        {item.current_duration_minutes}m →{" "}
+                        {item.recommended_duration_minutes}m
+                      </td>
+                      <td className="px-3 py-2">
+                        {item.current_feasible ? (
+                          <StatusBadge tone="success">Feasible</StatusBadge>
+                        ) : (
+                          <StatusBadge tone="warning">
+                            {item.feasibility_warnings.length} warning(s)
+                          </StatusBadge>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCalibExpandedId(
+                              calibExpandedId === item.schedule_id
+                                ? null
+                                : item.schedule_id
+                            )
+                          }
+                          className="font-semibold text-[#2563EB] underline"
+                        >
+                          {calibExpandedId === item.schedule_id
+                            ? "Hide"
+                            : "Inspect"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {calibExpandedId && (
+              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                {(() => {
+                  const sel = calibrationPreviewQuery.data?.schedules.find(
+                    (s) => s.schedule_id === calibExpandedId
+                  );
+                  if (!sel) return null;
+                  return (
+                    <div className="space-y-2">
+                      <p className="font-semibold text-slate-900">
+                        Segment Breakdown — {sel.schedule_code} ({sel.route_code})
+                      </p>
+                      {sel.feasibility_warnings.map((w, i) => (
+                        <p key={i} className="text-amber-800">
+                          • {w}
+                        </p>
+                      ))}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-[11px]">
+                          <thead className="text-slate-500">
+                            <tr>
+                              <th className="py-1 pr-2">Stop</th>
+                              <th className="py-1 pr-2">Dist</th>
+                              <th className="py-1 pr-2">Hist Speed</th>
+                              <th className="py-1 pr-2">Cur Req</th>
+                              <th className="py-1 pr-2">Cur → Rec Arr</th>
+                              <th className="py-1 pr-2">Travel / Dwell / Buf</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {sel.segments.map((seg) => (
+                              <tr key={seg.stop_id}>
+                                <td className="py-1 pr-2 font-medium">
+                                  {seg.stop_name}
+                                </td>
+                                <td className="py-1 pr-2 tabular-nums">
+                                  {seg.segment_distance_km} km
+                                </td>
+                                <td className="py-1 pr-2 tabular-nums">
+                                  {seg.historical_speed_kmh} km/h
+                                </td>
+                                <td className="py-1 pr-2 tabular-nums">
+                                  {seg.current_required_speed_kmh} km/h
+                                </td>
+                                <td className="py-1 pr-2 tabular-nums">
+                                  {seg.current_arrival_time} →{" "}
+                                  <strong>{seg.recommended_arrival_time}</strong>{" "}
+                                  ({seg.arrival_diff_minutes > 0 ? "+" : ""}
+                                  {seg.arrival_diff_minutes}m)
+                                </td>
+                                <td className="py-1 pr-2 tabular-nums">
+                                  {seg.recommended_travel_seconds}s /{" "}
+                                  {seg.dwell_seconds}s / {seg.buffer_seconds}s
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </Card>

@@ -50,6 +50,10 @@ from app.schemas.control_centre import (
     OfflineAnalyticsResponse,
     OutboxRetryResponse,
     RuntimeMonitoringResponse,
+    ScheduleCalibrationApplyRequest,
+    ScheduleCalibrationApplyResponse,
+    ScheduleCalibrationAuditOut,
+    ScheduleCalibrationPreviewResponse,
 )
 from app.services.admin_monitoring import (
     get_admin_bus_detail,
@@ -60,6 +64,11 @@ from app.services.admin_monitoring import (
     list_admin_schedules_detail,
     list_admin_trips,
     retry_outbox_entry,
+)
+from app.services.schedule_calibration import (
+    apply_schedule_calibration,
+    build_schedule_calibration_preview,
+    list_schedule_calibration_audits,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -739,3 +748,61 @@ def admin_retry_outbox(
         actor_user_id=current_user.id,
         request_id=request_id,
     )
+
+
+@router.get(
+    "/schedules/calibration-preview",
+    response_model=ScheduleCalibrationPreviewResponse,
+    summary="Preview route-specific schedule calibration recommendations without modifying schedules",
+)
+def admin_schedule_calibration_preview(
+    buffer_seconds_per_segment: int = Query(default=30, ge=0, le=300),
+    min_segment_seconds: int = Query(default=120, ge=60, le=600),
+    dwell_override_seconds: int | None = Query(default=None, ge=0, le=300),
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> ScheduleCalibrationPreviewResponse:
+    return build_schedule_calibration_preview(
+        db,
+        school_id=current_user.school_id,
+        buffer_seconds_per_segment=buffer_seconds_per_segment,
+        min_segment_seconds=min_segment_seconds,
+        dwell_override_seconds=dwell_override_seconds,
+    )
+
+
+@router.post(
+    "/schedules/calibration-apply",
+    response_model=ScheduleCalibrationApplyResponse,
+    dependencies=[Depends(verify_csrf)],
+    summary="Apply approved route-specific schedule calibration to future trips with audit snapshot",
+)
+def admin_schedule_calibration_apply(
+    payload: ScheduleCalibrationApplyRequest,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+    request_id: str = Depends(get_request_id),
+) -> ScheduleCalibrationApplyResponse:
+    return apply_schedule_calibration(
+        db,
+        school_id=current_user.school_id,
+        actor_user_id=current_user.id,
+        request_id=request_id,
+        confirm_apply=payload.confirm_apply,
+        schedule_ids=payload.schedule_ids,
+        buffer_seconds_per_segment=payload.buffer_seconds_per_segment,
+        min_segment_seconds=payload.min_segment_seconds,
+        dwell_override_seconds=payload.dwell_override_seconds,
+    )
+
+
+@router.get(
+    "/schedules/calibration-audits",
+    response_model=list[ScheduleCalibrationAuditOut],
+    summary="List historical schedule calibration audit snapshots",
+)
+def admin_schedule_calibration_audits(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[ScheduleCalibrationAuditOut]:
+    return list_schedule_calibration_audits(db, current_user.school_id)

@@ -593,3 +593,61 @@ export interface DemoScenarioResult {
   steps_executed: number;
   note: string;
 }
+
+export interface CalibrationSegmentPreview {
+  stop_id: string;
+  stop_sequence: number;
+  stop_name: string;
+  is_destination: boolean;
+  segment_distance_km: number;
+  historical_speed_kmh: number;
+  speed_source: string;
+  current_required_speed_kmh: number;
+  current_arrival_time: string;
+  recommended_arrival_time: string;
+  recommended_departure_time: string;
+  arrival_diff_minutes: number;
+  recommended_travel_seconds: number;
+  dwell_seconds: number;
+  buffer_seconds: number;
+}
+
+export interface ScheduleCalibrationPreviewItem {
+  schedule_id: string;
+  schedule_code: string;
+  bus_code: string;
+  route_code: string;
+  route_name: string;
+  shift: "MORNING" | "EVENING";
+  current_departure_time: string;
+  recommended_departure_time: string;
+  departure_diff_minutes: number;
+  current_end_time: string;
+  recommended_end_time: string;
+  end_diff_minutes: number;
+  current_duration_minutes: number;
+  recommended_duration_minutes: number;
+  total_distance_km: number;
+  current_feasible: boolean;
+  feasibility_warnings: string[];
+  segments: CalibrationSegmentPreview[];
+}
+
+export interface ScheduleCalibrationPreviewResponse {
+  generated_at: string;
+  buffer_seconds_per_segment: number;
+  min_segment_seconds: number;
+  dwell_override_seconds: number | null;
+  fallback_morning_speed_kmh: number;
+  fallback_evening_speed_kmh: number;
+  schedules: ScheduleCalibrationPreviewItem[];
+}
+
+export interface ScheduleCalibrationApplyResponse {
+  applied_count: number;
+  applied_schedule_codes: string[];
+  active_trips_unaffected: number;
+  completed_trips_unaffected: number;
+  audit_ids: string[];
+  message: string;
+}

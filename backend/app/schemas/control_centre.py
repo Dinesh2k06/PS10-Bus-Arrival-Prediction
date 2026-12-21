@@ -193,3 +193,79 @@ class DemoScenarioResult(BaseModel):
     started_trips: list[uuid.UUID]
     steps_executed: int
     note: str
+
+
+class CalibrationSegmentPreviewOut(BaseModel):
+    stop_id: uuid.UUID
+    stop_sequence: int
+    stop_name: str
+    is_destination: bool
+    segment_distance_km: float
+    historical_speed_kmh: float
+    speed_source: str
+    current_required_speed_kmh: float
+    current_arrival_time: time
+    recommended_arrival_time: time
+    recommended_departure_time: time
+    arrival_diff_minutes: float
+    recommended_travel_seconds: int
+    dwell_seconds: int
+    buffer_seconds: int
+
+
+class ScheduleCalibrationPreviewItem(BaseModel):
+    schedule_id: uuid.UUID
+    schedule_code: str
+    bus_code: str
+    route_code: str
+    route_name: str
+    shift: ShiftType
+    current_departure_time: time
+    recommended_departure_time: time
+    departure_diff_minutes: float
+    current_end_time: time
+    recommended_end_time: time
+    end_diff_minutes: float
+    current_duration_minutes: float
+    recommended_duration_minutes: float
+    total_distance_km: float
+    current_feasible: bool
+    feasibility_warnings: list[str]
+    segments: list[CalibrationSegmentPreviewOut]
+
+
+class ScheduleCalibrationPreviewResponse(BaseModel):
+    generated_at: datetime
+    buffer_seconds_per_segment: int
+    min_segment_seconds: int
+    dwell_override_seconds: int | None = None
+    fallback_morning_speed_kmh: float
+    fallback_evening_speed_kmh: float
+    schedules: list[ScheduleCalibrationPreviewItem]
+
+
+class ScheduleCalibrationApplyRequest(BaseModel):
+    schedule_ids: list[uuid.UUID] | None = None
+    buffer_seconds_per_segment: int = 30
+    min_segment_seconds: int = 120
+    dwell_override_seconds: int | None = None
+    confirm_apply: bool = False
+
+
+class ScheduleCalibrationApplyResponse(BaseModel):
+    applied_count: int
+    applied_schedule_codes: list[str]
+    active_trips_unaffected: int
+    completed_trips_unaffected: int
+    audit_ids: list[uuid.UUID]
+    message: str
+
+
+class ScheduleCalibrationAuditOut(BaseModel):
+    id: uuid.UUID
+    schedule_id: uuid.UUID
+    schedule_code: str | None = None
+    previous_departure_time: time
+    new_departure_time: time
+    calibration_params: dict[str, Any]
+    created_at: datetime

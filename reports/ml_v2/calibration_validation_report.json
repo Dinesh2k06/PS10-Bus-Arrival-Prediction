@@ -1,0 +1,66 @@
+{
+  "model_version": "v2.0.0-e1.1",
+  "test_rows": 95203,
+  "baseline": {
+    "label": "Historical Baseline",
+    "count": 95203,
+    "mae_minutes": 15.8406,
+    "rmse_minutes": 25.9707,
+    "median_ae_minutes": 6.8387,
+    "p90_ae_minutes": 47.1986,
+    "bias_minutes": -13.6212
+  },
+  "v2_original": {
+    "label": "V2 Original",
+    "count": 95203,
+    "mae_minutes": 8.193,
+    "rmse_minutes": 13.9914,
+    "median_ae_minutes": 3.7589,
+    "p90_ae_minutes": 22.4976,
+    "bias_minutes": 0.5065
+  },
+  "v2_calibrated_shift": {
+    "label": "V2 Under Calibrated Clock/Deviation Shift",
+    "count": 95203,
+    "mae_minutes": 8.133,
+    "rmse_minutes": 13.9077,
+    "median_ae_minutes": 3.6785,
+    "p90_ae_minutes": 22.3448,
+    "bias_minutes": 0.1502
+  },
+  "slices_under_calibration": {
+    "near_stop_le_3km": {
+      "label": "Near-stop <= 3 km",
+      "count": 24729,
+      "mae_minutes": 1.7436,
+      "rmse_minutes": 3.5495,
+      "median_ae_minutes": 0.7301,
+      "p90_ae_minutes": 4.2049,
+      "bias_minutes": -0.4194
+    },
+    "morning": {
+      "label": "Morning",
+      "count": 65982,
+      "mae_minutes": 8.9649,
+      "rmse_minutes": 14.9716,
+      "median_ae_minutes": 4.2931,
+      "p90_ae_minutes": 24.4057,
+      "bias_minutes": 1.5514
+    },
+    "evening": {
+      "label": "Evening",
+      "count": 29221,
+      "mae_minutes": 6.2548,
+      "rmse_minutes": 11.1377,
+      "median_ae_minutes": 2.3819,
+      "p90_ae_minutes": 17.3265,
+      "bias_minutes": -3.0137
+    }
+  },
+  "feature_shift_summary": {
+    "hour_of_day_morning_mean_orig": 7.398,
+    "hour_of_day_morning_mean_cal": 6.398,
+    "sched_dev_sec_std_orig": 1734.23,
+    "sched_dev_sec_std_cal": 1474.09
+  }
+}

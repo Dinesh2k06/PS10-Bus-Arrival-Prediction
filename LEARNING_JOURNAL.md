@@ -64,3 +64,9 @@
 - **Root Cause Fixed**: `event_service.py` previously discarded student names when resolving parent recipients, causing notifications to omit the child's name. Fixed via `_authorised_parent_students_for_event` while preserving `uq_notifications_event_recipient` deduplication and cross-parent isolation.
 - **Control Centre Architecture**: Built `admin_monitoring.py`, `demo_scenarios.py`, `AdminAppShell.tsx`, `AdminFleetMap.tsx`, and upgraded `/admin` + `/admin/simulator`.
 - **Verification**: 43/43 automated tests passed (38 backend + 5 ML), TypeScript/ESLint/Next.js build passed, 6 Docker services verified.
+
+
+## Stage E3.1 – Route-Specific Schedule Calibration (December 21, 2026)
+- **Route Audit Findings**: `SCH-AM-02` (14.87 km Seg 0 requiring 89.2 km/h), `SCH-AM-04` (12.27 km Seg 0 requiring 73.6 km/h), `SCH-AM-05` (Seg 0 43.9 km/h, Seg 2 44.4 km/h), and `SCH-PM-05` (Seg 3 44.4 km/h) had unrealistic windows under uniform 10-min/7-min allocations.
+- **V2 Retention Verified**: Held-out V2 test validation under calibrated morning departure clock (`06:xx` IST, still `MORNING_PEAK`) and `schedule_deviation_sec` shift yielded `8.1330` min MAE vs `8.1930` min original (`15.8406` min baseline), confirming V2 compatibility without V3 retraining.
+- **Verification**: 42/42 backend tests + 5/5 ML tests = 47/47 passed.

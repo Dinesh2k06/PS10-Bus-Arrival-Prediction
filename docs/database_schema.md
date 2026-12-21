@@ -113,3 +113,7 @@ erDiagram
 
 ## Stage E3 Migration (`e7f8a9b0c1d2`)
 - Extended `notifications` table (26-table schema preserved) with nullable columns: `student_ids` (JSON), `student_names` (JSON), `bus_code` (VARCHAR(32)), `direction` (VARCHAR(16)), `stop_name` (VARCHAR(120)), `expected_arrival` (TIMESTAMPTZ), and `delay_minutes` (FLOAT).
+
+
+## Stage E3.1 Migration (`f1a2b3c4d5e6`)
+- Added `schedule_calibration_audits` table (`school_id`, `schedule_id`, `applied_by_user_id`, `previous_departure_time`, `new_departure_time`, `previous_stops_snapshot`, `new_stops_snapshot`, `calibration_params`) for rollback and auditability.

@@ -154,3 +154,10 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Student-Specific Notifications**: Migration `e7f8a9b0c1d2` adds `student_ids`, `student_names`, `bus_code`, `direction`, `stop_name`, `expected_arrival`, and `delay_minutes` to `notifications`, with child & unread filters in `ParentNotificationCentre.tsx`.
 - **Admin Control Centre**: Responsive `AdminAppShell`, DB-derived fleet KPIs (`/api/v1/admin/fleet/overview`), Leaflet `AdminFleetMap`, Bus Detail View reusing `SmartJourneyView`, Trip/Route/Schedule management with feasibility warnings, Offline & Runtime AI Monitoring, Event/Outbox retry, and 7 repeatable Demonstration Scenarios (`/api/v1/admin/simulator/scenarios/{scenario_name}`).
 - **Verification**: 38/38 backend tests + 5/5 ML tests = **43/43 passed**; `tsc --noEmit`, `npm run lint`, and Docker production build passed; all 6 Docker services running.
+
+
+## Stage E3.1 – Route-Specific Schedule Calibration
+- **Calibration Service**: `backend/app/services/schedule_calibration.py` computes morning (backward from `07:50:00` school arrival) and evening (forward from `15:30:00` school departure) schedules using V2 training segment speeds, stop dwell, and configurable segment buffer.
+- **Preview & Safe Approval**: Admin `Routes & Schedules` tab previews before/after schedules and requires explicit confirmation (`confirm_apply=true`) before updating future trips; active/completed trips and `trip_stops` snapshots remain untouched, and previous snapshots are archived in `schedule_calibration_audits`.
+- **ML Validation**: Held-out V2 validation (`reports/ml_v2/calibration_validation_report.json`) confirmed `8.1330` min MAE under calibrated shifts vs `8.1930` min original (`15.8406` min baseline); V2 (`v2.0.0-e1.1`) retained without retraining.
+- **Verification**: **47/47 automated tests passed** (42 backend + 5 ML); TypeScript, ESLint, and Docker production build passed.

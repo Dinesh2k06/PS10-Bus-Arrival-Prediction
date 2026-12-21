@@ -59,3 +59,9 @@ Base URL: `/api/v1` · Interactive Docs: `/docs` (Swagger UI), `/redoc` (ReDoc),
 - `POST /api/v1/admin/outbox/{outbox_id}/retry` – Audited, idempotent outbox delivery retry (CSRF-protected).
 - `POST /api/v1/admin/simulator/scenarios/{scenario_name}` – Repeatable demonstration scenarios (CSRF-protected, `confirm_override` safety check).
 - `GET /api/v1/parent/notifications?unread_only=&student_id=` – Student-specific notifications with child and unread filters.
+
+
+## Stage E3.1 Schedule Calibration Endpoints
+- `GET /api/v1/admin/schedules/calibration-preview` – Preview route-specific morning/evening calibration without modifying schedules.
+- `POST /api/v1/admin/schedules/calibration-apply` – Apply approved calibration to future trips (`confirm_apply=true`, CSRF-protected, audited).
+- `GET /api/v1/admin/schedules/calibration-audits` – List historical schedule calibration audit snapshots.

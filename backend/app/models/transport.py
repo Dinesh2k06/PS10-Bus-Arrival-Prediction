@@ -3,6 +3,7 @@ import uuid
 from datetime import time
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Enum,
@@ -257,3 +258,31 @@ class RouteLandmark(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     distance_along_route_m: Mapped[float] = mapped_column(Float, nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class ScheduleCalibrationAudit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "schedule_calibration_audits"
+    __table_args__ = (
+        Index("ix_sca_school_schedule", "school_id", "schedule_id"),
+    )
+
+    school_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("schools.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    schedule_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("schedules.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    applied_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    previous_departure_time: Mapped[time] = mapped_column(Time, nullable=False)
+    new_departure_time: Mapped[time] = mapped_column(Time, nullable=False)
+    previous_stops_snapshot: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
+    new_stops_snapshot: Mapped[list[dict]] = mapped_column(JSON, nullable=False)
+    calibration_params: Mapped[dict] = mapped_column(JSON, nullable=False)

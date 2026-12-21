@@ -57,5 +57,11 @@ reports/*.csv
 !reports/.gitkeep
 *.tmp
 *.log
+*.sql
+*.dump
+*.sqlite
+*.db
+.ruff_cache/
+.mypy_cache/
 .DS_Store
 Thumbs.db

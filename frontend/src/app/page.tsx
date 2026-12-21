@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Ps10Logo } from "@/components/Ps10Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { getApiBaseUrl } from "@/lib/api-client";
 
 type StatusState = "checking" | "connected" | "unavailable";
@@ -146,32 +148,35 @@ export default function HomePage() {
   }, [checkConnectivity]);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-4xl px-6 py-12">
-        <header className="mb-8 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mb-3 inline-flex items-center rounded-md bg-slate-100 px-3 py-1 text-xs font-semibold tracking-wide text-slate-700 uppercase">
-            PS10 – Education · Phase III · Day 1 Foundation
+    <main
+      id="main-content"
+      className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1220] dark:text-[#F1F5F9]"
+    >
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+        <header className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 dark:border-[#29384D] dark:bg-[#111C2E]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <Ps10Logo showTagline />
+            <ThemeToggle compact />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
             Parent Bus Arrival &amp; Delay Prediction Portal
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
-            Integrated web application for school bus live tracking,
-            stop-specific arrival predictions, delay notifications, and
-            historical segment-speed ETA fallback during GPS connectivity
-            failures.
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+            Integrated school transportation platform for simulated live bus
+            tracking, stop-specific LightGBM ETAs, delay alerts, and historical
+            segment-speed fallback.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+              className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#163D91]"
             >
               Portal Sign In
             </Link>
           </div>
         </header>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8 dark:border-[#29384D] dark:bg-[#111C2E]">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">

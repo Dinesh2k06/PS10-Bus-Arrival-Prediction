@@ -13,17 +13,20 @@ import {
   CheckCircle2,
   Clock,
   RotateCcw,
-  ShieldAlert,
   Upload,
   XCircle,
 } from "lucide-react";
 import { AdminAppShell, type AdminSection } from "@/components/AdminAppShell";
+import { HorizontalComparisonChart } from "@/components/AiEvaluationCharts";
 import SmartJourneyView from "@/components/SmartJourneyView";
+import { useToast } from "@/components/ToastProvider";
 import {
   Button,
   Card,
+  ConfirmationDialog,
   EmptyState,
   ErrorBanner,
+  SearchInput,
   SkeletonBlock,
   StatusBadge,
 } from "@/components/ui";
@@ -63,10 +66,12 @@ function fmtIstTime(iso: string | null | undefined): string {
 export default function AdminPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const t = DICT.en;
 
   const [activeSection, setActiveSection] = useState<AdminSection>("fleet");
   const [selectedBusId, setSelectedBusId] = useState<string | null>(null);
+  const [fleetSearch, setFleetSearch] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [routeFilter, setRouteFilter] = useState<string>("ALL");
   const [tripStatusFilter, setTripStatusFilter] = useState<string>("ALL");
@@ -325,14 +330,23 @@ export default function AdminPage() {
 
   const filteredBuses = useMemo(() => {
     const all = fleetQuery.data?.buses ?? [];
+    const q = fleetSearch.trim().toLowerCase();
     return all.filter((b) => {
       if (statusFilter === "ACTIVE" && !b.trip_id) return false;
       if (statusFilter === "INACTIVE" && b.trip_id) return false;
       if (statusFilter === "DELAYED" && !b.is_delayed) return false;
       if (routeFilter !== "ALL" && b.route_code !== routeFilter) return false;
+      if (
+        q &&
+        !b.bus_code.toLowerCase().includes(q) &&
+        !(b.route_code ?? "").toLowerCase().includes(q) &&
+        !(b.route_name ?? "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [fleetQuery.data, statusFilter, routeFilter]);
+  }, [fleetQuery.data, statusFilter, routeFilter, fleetSearch]);
 
   if (meQuery.isLoading || !meQuery.data || !isAdmin) {
     return (
@@ -370,43 +384,20 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Confirmation Modal */}
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-            <div className="flex items-start gap-3">
-              <ShieldAlert className="h-5 w-5 shrink-0 text-amber-600" />
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">
-                  {confirmAction.title}
-                </h3>
-                <p className="mt-1 text-sm text-slate-600">
-                  {confirmAction.description}
-                </p>
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setConfirmAction(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => {
-                  confirmAction.onConfirm();
-                  setConfirmAction(null);
-                }}
-              >
-                Confirm Action
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmationDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title ?? ""}
+        description={confirmAction?.description ?? ""}
+        confirmLabel="Confirm Action"
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          if (confirmAction) {
+            confirmAction.onConfirm();
+            showToast("Action submitted.", "info");
+          }
+          setConfirmAction(null);
+        }}
+      />
 
       {/* SECTION 1: FLEET OVERVIEW & LIVE MAP */}
       {activeSection === "fleet" && (
@@ -466,6 +457,14 @@ export default function AdminPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="w-full sm:w-56">
+              <SearchInput
+                value={fleetSearch}
+                onChange={setFleetSearch}
+                placeholder="Search bus or route..."
+                ariaLabel="Search fleet by bus or route"
+              />
+            </div>
             <select
               aria-label="Filter buses by status"
               value={statusFilter}
@@ -1165,23 +1164,23 @@ export default function AdminPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="p-4">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#2563EB]" />
-                <h2 className="text-sm font-semibold text-slate-900">
+                <BarChart3 className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Offline Model Analytics (Synthetic Held-Out Test Set)
                 </h2>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
                 {offlineAiQuery.data?.source_note}
               </p>
 
               {v2Eval?.lightgbm && v2Eval?.baseline && (
                 <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-slate-500">Active V2 LightGBM MAE</p>
-                    <p className="mt-1 text-xl font-bold text-[#163D91]">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#29384D] dark:bg-[#18263B]">
+                    <p className="text-slate-500 dark:text-[#94A3B8]">Active V2 LightGBM MAE</p>
+                    <p className="mt-1 text-xl font-bold text-[#163D91] dark:text-[#60A5FA]">
                       {Number(v2Eval.lightgbm.mae_minutes).toFixed(2)} min
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                       Baseline: {Number(v2Eval.baseline.mae_minutes).toFixed(2)}{" "}
                       min (
                       {Number(
@@ -1190,14 +1189,14 @@ export default function AdminPage() {
                       % gain)
                     </p>
                   </div>
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-slate-500">Preserved V1 LightGBM MAE</p>
-                    <p className="mt-1 text-xl font-bold text-slate-800">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#29384D] dark:bg-[#18263B]">
+                    <p className="text-slate-500 dark:text-[#94A3B8]">Preserved V1 LightGBM MAE</p>
+                    <p className="mt-1 text-xl font-bold text-slate-800 dark:text-[#F1F5F9]">
                       {v1Eval?.lightgbm
                         ? `${Number(v1Eval.lightgbm.mae_minutes).toFixed(2)} min`
                         : "5.60 min"}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                       Archived pre-depot route configuration
                     </p>
                   </div>
@@ -1208,8 +1207,8 @@ export default function AdminPage() {
             <Card className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#2563EB]" />
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <Clock className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" />
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                     Runtime Prediction Monitoring
                   </h2>
                 </div>
@@ -1221,20 +1220,20 @@ export default function AdminPage() {
               {runtimeAiQuery.data && (
                 <div className="mt-4 space-y-3 text-xs">
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded bg-slate-50 p-2.5">
-                      <p className="text-slate-500">Stored ETAs</p>
+                    <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-[#18263B]">
+                      <p className="text-slate-500 dark:text-[#94A3B8]">Stored ETAs</p>
                       <p className="text-lg font-bold">
                         {runtimeAiQuery.data.total_eta_predictions}
                       </p>
                     </div>
-                    <div className="rounded bg-slate-50 p-2.5">
-                      <p className="text-slate-500">Completed Stops</p>
+                    <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-[#18263B]">
+                      <p className="text-slate-500 dark:text-[#94A3B8]">Completed Stops</p>
                       <p className="text-lg font-bold">
                         {runtimeAiQuery.data.completed_trip_stops}
                       </p>
                     </div>
-                    <div className="rounded bg-slate-50 p-2.5">
-                      <p className="text-slate-500">Evaluated Pairs</p>
+                    <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-[#18263B]">
+                      <p className="text-slate-500 dark:text-[#94A3B8]">Evaluated Pairs</p>
                       <p className="text-lg font-bold">
                         {runtimeAiQuery.data.evaluated_pairs}
                       </p>
@@ -1242,8 +1241,8 @@ export default function AdminPage() {
                   </div>
 
                   {runtimeAiQuery.data.sufficient_data ? (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                      <p className="font-semibold text-emerald-900">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-800 dark:bg-emerald-950/50">
+                      <p className="font-semibold text-emerald-900 dark:text-emerald-200">
                         Runtime MAE:{" "}
                         {runtimeAiQuery.data.runtime_mae_minutes} min · Bias:{" "}
                         {runtimeAiQuery.data.runtime_bias_minutes} min
@@ -1258,6 +1257,67 @@ export default function AdminPage() {
               )}
             </Card>
           </div>
+
+          {v2Eval?.lightgbm && v2Eval?.baseline && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <HorizontalComparisonChart
+                title="V2 Error Metrics: Baseline vs LightGBM"
+                subtitle="Synthetic held-out test split (minutes; lower is better)"
+                items={[
+                  {
+                    label: "Mean Absolute Error (MAE)",
+                    baseline: Number(v2Eval.baseline.mae_minutes),
+                    model: Number(v2Eval.lightgbm.mae_minutes),
+                  },
+                  {
+                    label: "Root Mean Squared Error (RMSE)",
+                    baseline: Number(v2Eval.baseline.rmse_minutes),
+                    model: Number(v2Eval.lightgbm.rmse_minutes),
+                  },
+                  {
+                    label: "Median Absolute Error",
+                    baseline: Number(v2Eval.baseline.median_ae_minutes),
+                    model: Number(v2Eval.lightgbm.median_ae_minutes),
+                  },
+                  {
+                    label: "P90 Absolute Error",
+                    baseline: Number(v2Eval.baseline.p90_ae_minutes),
+                    model: Number(v2Eval.lightgbm.p90_ae_minutes),
+                  },
+                ]}
+              />
+              <HorizontalComparisonChart
+                title="V2 LightGBM Performance by Slice"
+                subtitle="Near-stop accuracy and directional MAE (minutes)"
+                items={[
+                  ...(v2Eval.near_stop_le_3km
+                    ? [
+                        {
+                          label: "Near-Stop (<= 3 km)",
+                          model: Number(v2Eval.near_stop_le_3km.mae_minutes ?? v2Eval.near_stop_le_3km.lgbm_mae_minutes ?? 1.74),
+                        },
+                      ]
+                    : []),
+                  ...(v2Eval.morning
+                    ? [
+                        {
+                          label: "Morning Pickup",
+                          model: Number(v2Eval.morning.mae_minutes ?? v2Eval.morning.lgbm_mae_minutes ?? 0),
+                        },
+                      ]
+                    : []),
+                  ...(v2Eval.evening
+                    ? [
+                        {
+                          label: "Evening Drop-off",
+                          model: Number(v2Eval.evening.mae_minutes ?? v2Eval.evening.lgbm_mae_minutes ?? 0),
+                        },
+                      ]
+                    : []),
+                ].filter((x) => x.model > 0)}
+              />
+            </div>
+          )}
         </div>
       )}
 

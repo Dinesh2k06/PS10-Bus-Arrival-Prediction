@@ -81,3 +81,8 @@
 ## Stage E3.3 – Intelligent Journey Notifications (December 21, 2026)
 - **Architecture**: Built `backend/app/services/journey_notifications.py` reusing `TripEvent`, `EventOutbox`, Celery worker/beat, Redis SSE, and `Notification` deduplication without extra DB migrations.
 - **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; TypeScript, ESLint, and Docker production build passed.
+
+
+## Stage E3.4 – PS10 Transit Frontend & UX Transformation (December 21, 2026)
+- **Design System & Dark Mode**: Centralized `:root` and `.dark` tokens in `globals.css` with pre-hydration `THEME_INIT_SCRIPT` in `layout.tsx`, `ThemeProvider`, `ToastProvider`, and `Ps10Logo`.
+- **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.

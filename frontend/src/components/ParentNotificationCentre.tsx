@@ -114,6 +114,7 @@ export default function ParentNotificationCentre({
 }: ParentNotificationCentreProps) {
   const queryClient = useQueryClient();
   const [selectedStudentId, setSelectedStudentId] = useState<string>("ALL");
+  const [selectedType, setSelectedType] = useState<string>("ALL");
   const [unreadOnly, setUnreadOnly] = useState<boolean>(false);
 
   const notifQuery = useQuery({
@@ -148,8 +149,28 @@ export default function ParentNotificationCentre({
     },
   });
 
-  const items = notifQuery.data?.items ?? [];
+  const allItems = notifQuery.data?.items ?? [];
+  const items =
+    selectedType === "ALL"
+      ? allItems
+      : allItems.filter((n) => n.notification_type === selectedType);
   const unread = notifQuery.data?.unread_count ?? 0;
+
+  const todayIst = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  const todayItems = items.filter(
+    (n) =>
+      new Date(n.created_at).toLocaleDateString("en-CA", {
+        timeZone: "Asia/Kolkata",
+      }) === todayIst
+  );
+  const earlierItems = items.filter(
+    (n) =>
+      new Date(n.created_at).toLocaleDateString("en-CA", {
+        timeZone: "Asia/Kolkata",
+      }) !== todayIst
+  );
 
   return (
     <Card className="p-5 sm:p-6">
@@ -174,7 +195,7 @@ export default function ParentNotificationCentre({
         )}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-[#29384D]">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by student">
           <button
             type="button"
@@ -203,7 +224,31 @@ export default function ParentNotificationCentre({
           ))}
         </div>
 
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label={locale === "ta" ? "அறிவிப்பு வகை" : "Filter by notification type"}
+            value={selectedType}
+            onChange={(e) => setSelectedType(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
+          >
+            <option value="ALL">{locale === "ta" ? "அனைத்து வகைகள்" : "All types"}</option>
+            {[
+              "TRIP_STARTED",
+              "GET_READY",
+              "PROCEED_TO_STOP",
+              "BUS_NEARBY",
+              "DELAY",
+              "ARRIVAL",
+              "STOP_PASSED_UNCONFIRMED",
+              "SCHOOL_ARRIVAL",
+              "COMPLETION",
+            ].map((tp) => (
+              <option key={tp} value={tp}>
+                {notifMeta(tp, locale).label}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-1.5" role="group" aria-label="Filter by read status">
           <button
             type="button"
             onClick={() => setUnreadOnly(false)}
@@ -226,6 +271,7 @@ export default function ParentNotificationCentre({
           >
             {locale === "ta" ? "படிக்காதவை" : "Unread"}
           </button>
+          </div>
         </div>
       </div>
 
@@ -247,8 +293,27 @@ export default function ParentNotificationCentre({
           description={t.noNotifsDesc}
         />
       ) : (
-        <ul className="space-y-2.5">
-          {items.map((n) => {
+        <div className="space-y-4">
+          {[
+            {
+              key: "today",
+              label: locale === "ta" ? "இன்று" : "Today",
+              list: todayItems,
+            },
+            {
+              key: "earlier",
+              label: locale === "ta" ? "முந்தையவை" : "Earlier",
+              list: earlierItems,
+            },
+          ]
+            .filter((grp) => grp.list.length > 0)
+            .map((grp) => (
+              <div key={grp.key} className="space-y-2">
+                <p className="text-xs font-semibold tracking-wide text-[#64748B] uppercase dark:text-[#94A3B8]">
+                  {grp.label} ({grp.list.length})
+                </p>
+                <ul className="space-y-2.5">
+                  {grp.list.map((n) => {
             const isUnread = !n.read_at;
             const meta = notifMeta(n.notification_type, locale);
             const Icon = meta.icon;
@@ -274,8 +339,8 @@ export default function ParentNotificationCentre({
                 key={n.id}
                 className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-sm ${
                   isUnread
-                    ? "border-blue-200 bg-blue-50/40"
-                    : "border-slate-200 bg-white opacity-85"
+                    ? "border-blue-200 bg-blue-50/40 dark:border-blue-800 dark:bg-blue-950/40"
+                    : "border-slate-200 bg-white opacity-85 dark:border-[#29384D] dark:bg-[#111C2E]"
                 }`}
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -286,27 +351,27 @@ export default function ParentNotificationCentre({
                     >
                       {meta.label}
                     </StatusBadge>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-[#0F172A]">
-                      <GraduationCap className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-[#0F172A] dark:bg-[#18263B] dark:text-[#F1F5F9]">
+                      <GraduationCap className="h-3 w-3 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                       {studentLabel}
                     </span>
                     {n.bus_code && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B]">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
                         <Bus className="h-3 w-3" aria-hidden="true" />
                         {n.bus_code}
                         {dirLabel ? ` · ${dirLabel}` : ""}
                       </span>
                     )}
-                    <span className="text-xs text-[#64748B]">
+                    <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                       {new Date(n.created_at).toLocaleString(
                         locale === "ta" ? "ta-IN" : "en-IN",
                         { timeZone: "Asia/Kolkata" }
                       )}
                     </span>
                   </div>
-                  <p className="text-[#0F172A]">{n.message}</p>
+                  <p className="text-[#0F172A] dark:text-[#F1F5F9]">{n.message}</p>
                   {(n.stop_name || n.expected_arrival) && (
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                       {n.stop_name ? `${t.pointStop}: ${n.stop_name}` : ""}
                       {n.stop_name && n.expected_arrival ? " · " : ""}
                       {n.expected_arrival
@@ -336,7 +401,10 @@ export default function ParentNotificationCentre({
               </li>
             );
           })}
-        </ul>
+                </ul>
+              </div>
+            ))}
+        </div>
       )}
     </Card>
   );

@@ -166,3 +166,9 @@ PS10-BusArrival/
 - [docs/architecture.md](docs/architecture.md) · [docs/database_schema.md](docs/database_schema.md) · [docs/api_contract.md](docs/api_contract.md) · [docs/security.md](docs/security.md)
 - [docs/ml_pipeline.md](docs/ml_pipeline.md) · [docs/model_evaluation.md](docs/model_evaluation.md) · [docs/schedule_calibration.md](docs/schedule_calibration.md) · [docs/schedule_ml_compatibility.md](docs/schedule_ml_compatibility.md)
 - [docs/gps_recovery_reconciliation.md](docs/gps_recovery_reconciliation.md) · [docs/stop_lifecycle.md](docs/stop_lifecycle.md) · [docs/intelligent_journey_notifications.md](docs/intelligent_journey_notifications.md) · [docs/e3_3_verification.md](docs/e3_3_verification.md)
+
+
+## Stage E3.4 – PS10 Transit Frontend & UX Transformation
+- **Design System & Themes**: Implemented 60-30-10 (`#F8FAFC`, `#163D91`, `#2563EB`) CSS variables, light/dark/system `ThemeProvider` without hydration flash, `ToastProvider`, `ConfirmationDialog`, `SearchInput`, and **PS10 Transit** vector branding (`Ps10Logo.tsx`, `favicon.svg`).
+- **Parent & Admin UX**: Redesigned `/login` (desktop split + mobile), added notification type filter & date grouping (`Today`/`Earlier`), accessible SVG AI evaluation charts (`AiEvaluationCharts.tsx`), fleet search, and WCAG 2.2 AA focus/skip-link/reduced-motion support.
+- **Verification**: **54/54 automated tests passed** (49 backend + 5 ML); `tsc --noEmit`, `npm run lint` (0 warnings), Docker `next build`, and `/api/v1/health/ready` (`200 OK`) all passed.

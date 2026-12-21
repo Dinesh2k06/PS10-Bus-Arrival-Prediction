@@ -200,11 +200,11 @@ export default function SmartJourneyView({
   const landmarkCount = allPoints.filter((p) => p.point_type === "LANDMARK").length;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-[#29384D] dark:bg-[#111C2E]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-[#29384D]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-[#0F172A]">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {journey.journey_type === "MORNING_PICKUP"
                 ? `${t.viewJourney} · Morning`
                 : `${t.viewJourney} · Evening`}
@@ -324,16 +324,16 @@ export default function SmartJourneyView({
                 <div
                   className={`rounded-xl border p-3 text-xs transition-colors ${
                     pt.is_assigned_stop
-                      ? "border-[#2563EB] bg-blue-50/60"
+                      ? "border-[#2563EB] bg-blue-50/60 dark:border-[#60A5FA] dark:bg-blue-950/40"
                       : isLandmark
-                        ? "border-dashed border-slate-300 bg-slate-50/80"
+                        ? "border-dashed border-slate-300 bg-slate-50/80 dark:border-[#29384D] dark:bg-[#18263B]/60"
                         : isArrived
-                          ? "border-emerald-200 bg-emerald-50/40"
+                          ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-800 dark:bg-emerald-950/40"
                           : isPassed && pt.point_type === "PASSENGER_STOP"
-                            ? "border-amber-200 bg-amber-50/40"
+                            ? "border-amber-200 bg-amber-50/40 dark:border-amber-800 dark:bg-amber-950/40"
                             : isPassed
-                              ? "border-slate-200 bg-slate-50/60"
-                              : "border-slate-200 bg-white"
+                              ? "border-slate-200 bg-slate-50/60 dark:border-[#29384D] dark:bg-[#18263B]/40"
+                              : "border-slate-200 bg-white dark:border-[#29384D] dark:bg-[#111C2E]"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

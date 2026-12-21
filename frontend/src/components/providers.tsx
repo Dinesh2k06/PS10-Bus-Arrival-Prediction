@@ -3,6 +3,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { ToastProvider } from "@/components/ToastProvider";
 import { ApiError, onSessionExpired } from "@/lib/api-client";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -38,6 +40,12 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [pathname, queryClient, router]);
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

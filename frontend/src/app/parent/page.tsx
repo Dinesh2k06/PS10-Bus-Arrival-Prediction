@@ -20,6 +20,7 @@ import ParentAppShell, { type ParentTab } from "@/components/ParentAppShell";
 import ParentArrivalCard from "@/components/ParentArrivalCard";
 import ParentNotificationCentre from "@/components/ParentNotificationCentre";
 import SmartJourneyView from "@/components/SmartJourneyView";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   Button,
   Card,
@@ -781,6 +782,12 @@ export default function ParentPage() {
                     தமிழ் (Tamil)
                   </Button>
                 </div>
+              </div>
+              <div className="pt-2">
+                <p className="mb-1.5 text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
+                  {locale === "ta" ? "தோற்றம்" : "Appearance"}
+                </p>
+                <ThemeToggle />
               </div>
             </div>
           </Card>

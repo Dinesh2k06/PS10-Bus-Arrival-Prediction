@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { Ps10Logo } from "@/components/Ps10Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { ConfirmationDialog } from "@/components/ui";
 import {
   ApiError,
   apiFetch,
@@ -212,63 +215,54 @@ export default function AdminSimulatorPage() {
     "";
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-6xl px-6 py-8">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-              Admin Portal · Day 3 GPS Simulator
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900">
-              Interactive 5-Bus GPS Simulator
+    <main
+      id="main-content"
+      className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1220] dark:text-[#F1F5F9]"
+    >
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-[#29384D] dark:bg-[#111C2E]">
+          <div className="space-y-1">
+            <Ps10Logo />
+            <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              Interactive 5-Bus GPS Simulator &amp; Scenarios
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
               Synthetic Coimbatore corridors · 10-second live ticks · Controlled
               failure &amp; validation testing
             </p>
           </div>
-          <Link
-            href="/admin"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            &larr; Back to Admin Overview
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ThemeToggle compact />
+            <Link
+              href="/admin"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9] dark:hover:bg-[#21334E]"
+            >
+              &larr; Back to Control Centre
+            </Link>
+          </div>
         </header>
 
         {feedback && (
-          <div className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm">
+          <div className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-[#0F172A] shadow-xs dark:border-[#29384D] dark:bg-[#111C2E] dark:text-[#F1F5F9]">
             {feedback}
           </div>
         )}
 
-        {pendingScenario && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <span>
-              An active trip is already running on the target bus. Confirm overriding it to run <strong>{pendingScenario}</strong>?
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingScenario(null)}
-                className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  scenarioMutation.mutate({
-                    scenario: pendingScenario,
-                    confirmOverride: true,
-                  })
-                }
-                className="rounded-lg bg-amber-700 px-3 py-1 text-xs font-semibold text-white"
-              >
-                Confirm Override
-              </button>
-            </div>
-          </div>
-        )}
+        <ConfirmationDialog
+          open={Boolean(pendingScenario)}
+          title={`Override active trip for ${pendingScenario ?? "scenario"}?`}
+          description="An active trip is already running on the target bus. Confirming will cancel the active trip before starting this demonstration scenario."
+          confirmLabel="Confirm Override"
+          onCancel={() => setPendingScenario(null)}
+          onConfirm={() => {
+            if (pendingScenario) {
+              scenarioMutation.mutate({
+                scenario: pendingScenario,
+                confirmOverride: true,
+              });
+            }
+          }}
+        />
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">

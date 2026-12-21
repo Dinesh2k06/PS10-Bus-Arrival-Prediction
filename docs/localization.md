@@ -1,5 +1,6 @@
-# English & Tamil Localization (E2)
+# English & Tamil Localization (`E3.4`)
 
-- Implemented in `frontend/src/lib/i18n.ts` (`DICT["en"]` and `DICT["ta"]`) with `Locale = "en" | "ta"` persisted in `localStorage` under `ps10_locale` (no authentication tokens are stored in `localStorage`).
-- Covers navigation, arrival hero card statuses, journey summary cards, Smart Journey View labels, Journey Assistant messages (mapped from backend `message_key`), quick-question buttons, notifications, profile/deletion workflow, and loading/error states.
-- Preserves proper nouns (`BUS-01`, route codes, stop names) where translation is inappropriate.
+## Coverage (`frontend/src/lib/i18n.ts`)
+- Centralized `DICT.en` and `DICT.ta` dictionaries covering navigation, arrival hero card, Smart Journey View, Live Map fallbacks, Journey Assistant templates (`localizeAssistantMessage`), notification headings, all 9 notification type badges (`TRIP_STARTED`, `GET_READY`, `PROCEED_TO_STOP`, `BUS_NEARBY`, `DELAY`, `ARRIVAL`, `STOP_PASSED_UNCONFIRMED`, `SCHOOL_ARRIVAL`, `COMPLETION`), date grouping (`Today` / `Earlier`), and profile/settings.
+- Identifiers (`student_names`, `bus_code`, `route_code`) are preserved untranslated.
+- Legacy stored notification message strings generated prior to structured templates remain in their original stored English text to preserve historical records without data migration.

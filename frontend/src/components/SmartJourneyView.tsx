@@ -213,12 +213,12 @@ export default function SmartJourneyView({
               {isStale ? t.lastKnown : `${journey.progress_percent.toFixed(0)}%`}
             </StatusBadge>
           </div>
-          <p className="mt-1 text-xs text-[#64748B]">
+          <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
             {(journey.distance_travelled_m / 1000).toFixed(2)} /{" "}
             {(journey.total_distance_m / 1000).toFixed(2)} km · {passengerCount}{" "}
             {t.pointStop.toLowerCase()}s · {landmarkCount}{" "}
             {t.pointLandmark.toLowerCase()}s · {t.lastUpdate}:{" "}
-            <span className="font-medium text-[#0F172A]">
+            <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
               {journey.last_gps_timestamp
                 ? fmtIst(journey.last_gps_timestamp, locale)
                 : "—"}
@@ -350,10 +350,10 @@ export default function SmartJourneyView({
                         }`}
                         aria-hidden="true"
                       />
-                      <span className="text-[10px] font-semibold text-[#64748B] uppercase">
+                      <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8] uppercase">
                         {typeLabel}
                       </span>
-                      <span className="truncate font-semibold text-[#0F172A]">
+                      <span className="truncate font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {pt.display_name}
                       </span>
                       {pt.is_assigned_stop && (
@@ -361,7 +361,7 @@ export default function SmartJourneyView({
                       )}
                     </div>
 
-                    <span className="shrink-0 font-medium text-[#64748B]">
+                    <span className="shrink-0 font-medium text-[#64748B] dark:text-[#94A3B8]">
                       {(pt.distance_along_route_m / 1000).toFixed(2)} km ·{" "}
                       {pt.status}
                     </span>
@@ -369,16 +369,16 @@ export default function SmartJourneyView({
 
                   {(pt.point_type === "PASSENGER_STOP" ||
                     pt.point_type === "DESTINATION") && (
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-[#64748B]">
+                    <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                       <span>
                         {t.scheduledPickup}: {fmtIst(pt.scheduled_arrival, locale)}
                       </span>
                       {pt.actual_arrival ? (
-                        <span className="font-semibold text-[#16A34A]">
+                        <span className="font-semibold text-[#16A34A] dark:text-emerald-400">
                           {t.statusArrived}: {fmtIst(pt.actual_arrival, locale)}
                         </span>
                       ) : pt.predicted_arrival ? (
-                        <span className="font-medium text-[#0F172A]">
+                        <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                           {t.expectedArrival}: {fmtIst(pt.predicted_arrival, locale)}
                         </span>
                       ) : null}

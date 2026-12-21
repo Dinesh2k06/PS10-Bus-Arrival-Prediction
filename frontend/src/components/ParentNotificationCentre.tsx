@@ -176,7 +176,7 @@ export default function ParentNotificationCentre({
     <Card className="p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-lg font-bold text-[#0F172A]">{t.notifTitle}</h2>
+          <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">{t.notifTitle}</h2>
           <StatusBadge tone={unread > 0 ? "primary" : "neutral"}>
             {unread} {t.unread}
           </StatusBadge>
@@ -203,7 +203,7 @@ export default function ParentNotificationCentre({
             className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
               selectedStudentId === "ALL"
                 ? "bg-[#2563EB] text-white"
-                : "border border-slate-300 bg-white text-[#64748B] hover:text-[#0F172A]"
+                : "border border-slate-300 bg-white text-[#64748B] hover:text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1] dark:hover:text-[#F1F5F9]"
             }`}
           >
             {locale === "ta" ? "அனைத்து மாணவர்கள்" : "All Children"}
@@ -216,7 +216,7 @@ export default function ParentNotificationCentre({
               className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
                 selectedStudentId === c.id
                   ? "bg-[#2563EB] text-white"
-                  : "border border-slate-300 bg-white text-[#64748B] hover:text-[#0F172A]"
+                  : "border border-slate-300 bg-white text-[#64748B] hover:text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1] dark:hover:text-[#F1F5F9]"
               }`}
             >
               {c.display_name}
@@ -254,8 +254,8 @@ export default function ParentNotificationCentre({
             onClick={() => setUnreadOnly(false)}
             className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
               !unreadOnly
-                ? "bg-[#0F172A] text-white"
-                : "border border-slate-300 bg-white text-[#64748B]"
+                ? "bg-[#163D91] text-white dark:bg-[#2563EB]"
+                : "border border-slate-300 bg-white text-[#64748B] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1]"
             }`}
           >
             {locale === "ta" ? "அனைத்தும்" : "All"}
@@ -265,8 +265,8 @@ export default function ParentNotificationCentre({
             onClick={() => setUnreadOnly(true)}
             className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
               unreadOnly
-                ? "bg-[#0F172A] text-white"
-                : "border border-slate-300 bg-white text-[#64748B]"
+                ? "bg-[#163D91] text-white dark:bg-[#2563EB]"
+                : "border border-slate-300 bg-white text-[#64748B] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1]"
             }`}
           >
             {locale === "ta" ? "படிக்காதவை" : "Unread"}

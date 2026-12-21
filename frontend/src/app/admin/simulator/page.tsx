@@ -203,7 +203,7 @@ export default function AdminSimulatorPage() {
 
   if (meQuery.isLoading || !meQuery.data || !isAdmin) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-700">
+      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-[#475569] dark:bg-[#0B1220] dark:text-[#CBD5E1]">
         <p className="text-sm font-medium">Verifying admin session...</p>
       </main>
     );
@@ -264,13 +264,13 @@ export default function AdminSimulatorPage() {
           }}
         />
 
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-[#29384D] dark:bg-[#111C2E]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Predefined Demonstration Scenarios (DEMONSTRATION Mode)
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 Repeatable end-to-end scenarios using standard GPS ingestion, ETA prediction, and event pipelines.
               </p>
             </div>
@@ -295,7 +295,7 @@ export default function AdminSimulatorPage() {
                     confirmOverride: false,
                   })
                 }
-                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#163D91] hover:bg-blue-100 disabled:opacity-50"
+                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#163D91] hover:bg-blue-100 disabled:opacity-50 dark:border-blue-800/70 dark:bg-[#18263B] dark:text-[#60A5FA] dark:hover:bg-[#21334E]"
               >
                 {sc.label}
               </button>
@@ -321,8 +321,8 @@ export default function AdminSimulatorPage() {
                 onClick={() => setSelectedBusId(bus.bus_id)}
                 className={`rounded-xl border p-4 text-left transition ${
                   isSelected
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-white text-slate-900 hover:border-slate-400"
+                    ? "border-[#2563EB] bg-[#2563EB] text-white dark:border-[#2563EB] dark:bg-[#2563EB]"
+                    : "border-slate-200 bg-white text-slate-900 hover:border-slate-400 dark:border-[#29384D] dark:bg-[#111C2E] dark:text-[#F1F5F9] dark:hover:border-[#3B5272]"
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -330,8 +330,8 @@ export default function AdminSimulatorPage() {
                   <span
                     className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                       isSelected
-                        ? "bg-slate-700 text-slate-100"
-                        : "bg-slate-100 text-slate-700"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-700 dark:bg-[#18263B] dark:text-[#CBD5E1]"
                     }`}
                   >
                     {badge}
@@ -339,7 +339,7 @@ export default function AdminSimulatorPage() {
                 </div>
                 <p
                   className={`mt-1 text-xs ${
-                    isSelected ? "text-slate-300" : "text-slate-500"
+                    isSelected ? "text-blue-100" : "text-slate-500 dark:text-[#94A3B8]"
                   }`}
                 >
                   {bus.registration_no}
@@ -351,15 +351,15 @@ export default function AdminSimulatorPage() {
 
         {activeBus && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-semibold">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#29384D] dark:bg-[#111C2E]">
+              <h2 className="mb-4 text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 {activeBus.bus_code} Controls
               </h2>
 
               {!activeBus.active_trip_id ? (
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 uppercase">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-[#CBD5E1] uppercase">
                       Select Route &amp; Schedule
                     </label>
                     <select
@@ -370,7 +370,7 @@ export default function AdminSimulatorPage() {
                           [activeBus.bus_id]: e.target.value,
                         }))
                       }
-                      className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
                     >
                       {activeBus.schedules.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -380,7 +380,7 @@ export default function AdminSimulatorPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 uppercase">
+                    <label className="block text-xs font-medium text-slate-600 dark:text-[#CBD5E1] uppercase">
                       Simulation Mode
                     </label>
                     <select
@@ -388,7 +388,7 @@ export default function AdminSimulatorPage() {
                       onChange={(e) =>
                         setSimulationMode(e.target.value as SimulationMode)
                       }
-                      className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
                     >
                       <option value="DEMONSTRATION">
                         DEMONSTRATION (Shift schedule to current time)
@@ -420,7 +420,7 @@ export default function AdminSimulatorPage() {
                     <button
                       type="button"
                       onClick={() => stepMutation.mutate(activeBus.bus_id)}
-                      className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                      className="rounded-lg bg-[#2563EB] px-3 py-2 text-xs font-medium text-white hover:bg-[#1D4ED8]"
                     >
                       Step +10s
                     </button>
@@ -432,7 +432,7 @@ export default function AdminSimulatorPage() {
                           body: { paused: !activeBus.sim_state?.paused },
                         })
                       }
-                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9] dark:hover:bg-[#21334E]"
                     >
                       {activeBus.sim_state?.paused
                         ? "Resume Movement"
@@ -466,7 +466,7 @@ export default function AdminSimulatorPage() {
                           action: "complete",
                         })
                       }
-                      className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                      className="rounded-lg border border-emerald-300 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
                     >
                       Complete Trip
                     </button>
@@ -478,7 +478,7 @@ export default function AdminSimulatorPage() {
                           action: "cancel",
                         })
                       }
-                      className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/60"
                     >
                       Cancel Trip
                     </button>
@@ -486,7 +486,7 @@ export default function AdminSimulatorPage() {
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-slate-600">
+                      <label className="block text-xs font-medium text-slate-600 dark:text-[#CBD5E1]">
                         Synthetic Traffic Condition
                       </label>
                       <div className="mt-1 flex gap-2">
@@ -503,8 +503,8 @@ export default function AdminSimulatorPage() {
                               }
                               className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                                 activeBus.sim_state?.traffic === t
-                                  ? "bg-slate-900 text-white"
-                                  : "border border-slate-300 text-slate-700"
+                                  ? "bg-[#2563EB] text-white"
+                                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1] dark:hover:bg-[#21334E]"
                               }`}
                             >
                               {t}
@@ -515,7 +515,7 @@ export default function AdminSimulatorPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-slate-600">
+                      <label className="block text-xs font-medium text-slate-600 dark:text-[#CBD5E1]">
                         Target Speed (km/h)
                       </label>
                       <div className="mt-1 flex gap-2">
@@ -527,7 +527,7 @@ export default function AdminSimulatorPage() {
                           onChange={(e) =>
                             setSpeedInput(Number(e.target.value))
                           }
-                          className="w-24 rounded-md border border-slate-300 px-2 py-1 text-xs"
+                          className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
                         />
                         <button
                           type="button"
@@ -537,7 +537,7 @@ export default function AdminSimulatorPage() {
                               body: { target_speed_kmh: speedInput },
                             })
                           }
-                          className="rounded-md bg-slate-800 px-3 py-1 text-xs font-medium text-white"
+                          className="rounded-md bg-[#163D91] px-3 py-1 text-xs font-medium text-white hover:bg-[#2563EB]"
                         >
                           Apply
                         </button>
@@ -546,7 +546,7 @@ export default function AdminSimulatorPage() {
                   </div>
 
                   <div>
-                    <p className="mb-1 text-xs font-medium text-slate-600">
+                    <p className="mb-1 text-xs font-medium text-slate-600 dark:text-[#CBD5E1]">
                       Controlled Synthetic GPS Test Injection
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -568,7 +568,7 @@ export default function AdminSimulatorPage() {
                               testCase: code,
                             })
                           }
-                          className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1] dark:hover:bg-[#21334E]"
                         >
                           {label}
                         </button>
@@ -579,19 +579,19 @@ export default function AdminSimulatorPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-lg font-semibold">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#29384D] dark:bg-[#111C2E]">
+              <h2 className="mb-4 text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Simulated vs. Latest Verified Location
               </h2>
               {!activeBus.active_trip_id ? (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-[#94A3B8]">
                   Start a trip for {activeBus.bus_code} to inspect live
                   telemetry.
                 </p>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
-                    <p className="font-semibold text-slate-800 uppercase">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1]">
+                    <p className="font-semibold text-slate-800 dark:text-[#F1F5F9] uppercase">
                       Simulated Internal State
                     </p>
                     <p className="mt-2">
@@ -611,8 +611,8 @@ export default function AdminSimulatorPage() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
-                    <p className="font-semibold text-slate-800 uppercase">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1]">
+                    <p className="font-semibold text-slate-800 dark:text-[#F1F5F9] uppercase">
                       Latest Verified GPS (Parent View)
                     </p>
                     {activeBus.latest_verified_gps ? (
@@ -641,7 +641,7 @@ export default function AdminSimulatorPage() {
                         </p>
                       </>
                     ) : (
-                      <p className="mt-2 text-slate-500">
+                      <p className="mt-2 text-slate-500 dark:text-[#94A3B8]">
                         No verified GPS accepted yet.
                       </p>
                     )}
@@ -653,13 +653,13 @@ export default function AdminSimulatorPage() {
         )}
 
         {activeBus?.active_trip_id && (
-          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#29384D] dark:bg-[#111C2E]">
+            <h2 className="mb-4 text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               Recent GPS History &amp; Validation Outcomes
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-200 text-slate-500 uppercase">
+                <thead className="border-b border-slate-200 text-slate-500 dark:border-[#29384D] dark:text-[#94A3B8] uppercase">
                   <tr>
                     <th className="py-2">Seq</th>
                     <th className="py-2">Status</th>
@@ -669,7 +669,7 @@ export default function AdminSimulatorPage() {
                     <th className="py-2">Reason</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#29384D] text-[#0F172A] dark:text-[#CBD5E1]">
                   {(historyQuery.data ?? []).map((row) => (
                     <tr key={row.id}>
                       <td className="py-2 font-medium">
@@ -679,8 +679,8 @@ export default function AdminSimulatorPage() {
                         <span
                           className={`rounded px-2 py-0.5 font-semibold ${
                             row.validation_status === "ACCEPTED"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
+                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              : "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
                           }`}
                         >
                           {row.validation_status}
@@ -693,7 +693,7 @@ export default function AdminSimulatorPage() {
                       <td className="py-2">
                         {new Date(row.recorded_at).toLocaleTimeString()}
                       </td>
-                      <td className="py-2 text-slate-500">
+                      <td className="py-2 text-slate-500 dark:text-[#94A3B8]">
                         {row.rejection_reason ?? "—"}
                       </td>
                     </tr>

@@ -86,14 +86,14 @@ export default function JourneyAssistantPanel({
     <Card className="p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] dark:bg-[#18263B] dark:text-[#60A5FA]">
             <Bot className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {t.assistantTitle}
             </h3>
-            <p className="flex items-center gap-1 text-[11px] text-[#64748B]">
+            <p className="flex items-center gap-1 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
               <Clock className="h-3 w-3" aria-hidden="true" />
               <span>
                 {new Date(assistant.updated_at).toLocaleTimeString(
@@ -112,7 +112,7 @@ export default function JourneyAssistantPanel({
         </StatusBadge>
       </div>
 
-      <p className="mt-3 text-sm font-medium text-[#0F172A]">{displayMessage}</p>
+      <p className="mt-3 text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9]">{displayMessage}</p>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {quickQuestions.map((q) => (
@@ -121,7 +121,7 @@ export default function JourneyAssistantPanel({
             type="button"
             disabled={loadingIntent === q.intent}
             onClick={() => void ask(q.intent)}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9] dark:hover:bg-[#21334E]"
           >
             <HelpCircle className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
             <span>{q.label}</span>
@@ -136,7 +136,7 @@ export default function JourneyAssistantPanel({
       )}
 
       {answer && (
-        <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#163D91]">
+        <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#163D91] dark:border-blue-800 dark:bg-blue-950/50 dark:text-[#CBD5E1]">
           {answer.answer}
         </div>
       )}

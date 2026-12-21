@@ -187,7 +187,7 @@ export default function ParentArrivalCard({
     eta?.eta_eligible === false
   ) {
     return (
-      <Card className="border-amber-200 bg-amber-50/60 p-5 sm:p-6">
+      <Card className="border-amber-200 bg-amber-50/60 p-5 sm:p-6 dark:border-amber-800/60 dark:bg-amber-950/30">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
@@ -200,19 +200,19 @@ export default function ParentArrivalCard({
               <StatusBadge tone="primary">{t.demoModeBadge}</StatusBadge>
             )}
           </div>
-          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+          <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]" aria-live="off">
             {currentClockIst}
           </span>
         </div>
-        <h2 className="mt-2 text-lg font-bold text-[#0F172A]">
+        <h2 className="mt-2 text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
           {t.stopPassedTitle}
         </h2>
         {eta.reconciled_from_gps_outage && (
-          <p className="mt-1 text-sm text-amber-900">
+          <p className="mt-1 text-sm text-amber-900 dark:text-amber-300">
             {t.stopPassedOutageNote}
           </p>
         )}
-        <p className="mt-2 text-xs text-[#64748B]">
+        <p className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
           {busCode} · {stopName ?? eta.stop_name ?? "—"} · {t.scheduledPickup}:{" "}
           {schedTimeText}
         </p>
@@ -241,27 +241,27 @@ export default function ParentArrivalCard({
   let statusLabel: string = t.statusApproaching;
   let badgeTone: BadgeTone = "success";
   let statusBanner: string | null = null;
-  let borderAccent = "border-slate-200";
+  let borderAccent = "border-slate-200 dark:border-[#29384D]";
 
   if (isUnavailable) {
     statusLabel = t.statusUnavailable;
     badgeTone = "error";
     statusBanner = `${t.msgUnavailable} ${t.scheduledPickup}: ${schedTimeText}.`;
-    borderAccent = "border-red-200";
+    borderAccent = "border-red-200 dark:border-red-900/60";
   } else if (freshness === "EXTENDED_OUTAGE") {
     statusLabel = t.statusOutage;
     badgeTone = "warning";
     statusBanner = t.msgOutage;
-    borderAccent = "border-amber-200";
+    borderAccent = "border-amber-200 dark:border-amber-800/60";
   } else if (freshness === "STALE") {
     statusLabel = t.statusStale;
     badgeTone = "warning";
     statusBanner = t.msgStale;
-    borderAccent = "border-amber-200";
+    borderAccent = "border-amber-200 dark:border-amber-800/60";
   } else if (eta.delay_flag) {
     statusLabel = t.statusDelayed;
     badgeTone = "warning";
-    borderAccent = "border-amber-300";
+    borderAccent = "border-amber-300 dark:border-amber-700/60";
   }
 
   return (
@@ -286,9 +286,9 @@ export default function ParentArrivalCard({
             <StatusBadge tone="primary">{t.demoModeBadge}</StatusBadge>
           )}
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
-          <Bus className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-          <span className="font-semibold text-[#0F172A]">{busCode ?? "Bus"}</span>
+        <div className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+          <Bus className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+          <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">{busCode ?? "Bus"}</span>
           <span>·</span>
           <span className="truncate max-w-[200px]">{routeName ?? ""}</span>
         </div>
@@ -296,37 +296,37 @@ export default function ParentArrivalCard({
 
       <div className="mt-4 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <p className="text-xs font-medium text-[#64748B]">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
             {stopName ?? eta?.stop_name ?? "Assigned Stop"}
           </p>
 
           {isUnavailable ? (
-            <p className="mt-2 text-lg font-bold text-[#DC2626]">
+            <p className="mt-2 text-lg font-bold text-[#DC2626] dark:text-red-400">
               {statusBanner}
             </p>
           ) : countdownZeroWithoutArrival ? (
-            <p className="mt-2 text-xl font-bold text-[#D97706]">
+            <p className="mt-2 text-xl font-bold text-[#D97706] dark:text-amber-400">
               {t.msgAwaitingConfirm}
             </p>
           ) : (
             <div className="mt-2 flex flex-wrap items-baseline gap-5">
               <div>
-                <p className="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">
+                <p className="text-[11px] font-semibold tracking-wide text-[#64748B] dark:text-[#94A3B8] uppercase">
                   {t.estRemaining}
                 </p>
                 <p
                   data-testid="eta-countdown"
                   aria-live="off"
-                  className="font-mono text-4xl font-bold tracking-tight text-[#0F172A] sm:text-5xl"
+                  className="font-mono text-4xl font-bold tracking-tight text-[#0F172A] dark:text-[#F1F5F9] sm:text-5xl"
                 >
                   {formatCountdownHms(remainingSec ?? 0)}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] font-semibold tracking-wide text-[#64748B] uppercase">
+                <p className="text-[11px] font-semibold tracking-wide text-[#64748B] dark:text-[#94A3B8] uppercase">
                   {t.expectedArrival}
                 </p>
-                <p className="text-2xl font-bold text-[#2563EB]">
+                <p className="text-2xl font-bold text-[#2563EB] dark:text-[#60A5FA]">
                   {formatClockTime(predictedIso, locale)}
                 </p>
               </div>
@@ -334,12 +334,12 @@ export default function ParentArrivalCard({
           )}
 
           {!isUnavailable && statusBanner && (
-            <p className="mt-2 text-xs font-medium text-[#B45309]">
+            <p className="mt-2 text-xs font-medium text-[#B45309] dark:text-amber-300">
               {statusBanner}
             </p>
           )}
           {!isUnavailable && (
-            <p className="mt-1.5 text-xs text-[#64748B]">
+            <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
               {eta?.is_approximate ? t.approxDistanceNote : t.estimateNote}
             </p>
           )}
@@ -357,28 +357,28 @@ export default function ParentArrivalCard({
         </div>
 
         <div className="grid grid-cols-3 gap-2.5 text-xs">
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2">
-            <p className="flex items-center gap-1 text-[11px] text-[#64748B]">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 dark:border-[#29384D] dark:bg-[#18263B]">
+            <p className="flex items-center gap-1 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
               <Clock className="h-3 w-3" aria-hidden="true" />
               <span>{t.currentTimeIst}</span>
             </p>
             <p
               data-testid="synced-current-time"
               aria-live="off"
-              className="mt-1 font-mono text-sm font-semibold text-[#0F172A]"
+              className="mt-1 font-mono text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]"
             >
               {currentClockIst}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2">
-            <p className="text-[11px] text-[#64748B]">{t.scheduledPickup}</p>
-            <p className="mt-1 text-sm font-semibold text-[#0F172A]">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 dark:border-[#29384D] dark:bg-[#18263B]">
+            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">{t.scheduledPickup}</p>
+            <p className="mt-1 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               {schedTimeText}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2">
-            <p className="text-[11px] text-[#64748B]">{t.lastUpdate}</p>
-            <p className="mt-1 text-sm font-semibold text-[#0F172A]">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 dark:border-[#29384D] dark:bg-[#18263B]">
+            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">{t.lastUpdate}</p>
+            <p className="mt-1 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               {lastLocationAt ? formatClockTime(lastLocationAt, locale) : "—"}
             </p>
           </div>

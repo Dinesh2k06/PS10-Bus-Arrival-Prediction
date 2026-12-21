@@ -481,7 +481,7 @@ export default function ParentPage() {
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               trackingView === "LINEAR"
                 ? "bg-[#2563EB] text-white"
-                : "text-[#64748B] hover:text-[#0F172A]"
+                : "text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
             }`}
           >
             <Route className="h-3.5 w-3.5" aria-hidden="true" />
@@ -495,7 +495,7 @@ export default function ParentPage() {
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               trackingView === "MAP"
                 ? "bg-[#2563EB] text-white"
-                : "text-[#64748B] hover:text-[#0F172A]"
+                : "text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -529,6 +529,8 @@ export default function ParentPage() {
           context={tripCtx}
           latestGps={liveGps}
           routePoints={liveJourney?.route_points}
+          eta={assignedEta}
+          remainingDistanceM={liveJourney?.journey.remaining_distance_m}
           t={t}
         />
       )}
@@ -574,7 +576,7 @@ export default function ParentPage() {
                     className={`flex min-h-[48px] items-center gap-3 rounded-2xl border px-4 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                       isSelected
                         ? "border-[#2563EB] bg-[#2563EB] text-white shadow-xs"
-                        : "border-slate-200 bg-white text-[#0F172A] hover:border-slate-300"
+                        : "border-slate-200 bg-white text-[#0F172A] hover:border-slate-300 dark:border-[#29384D] dark:bg-[#111C2E] dark:text-[#F1F5F9] dark:hover:border-[#3B5272]"
                     }`}
                   >
                     <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -584,7 +586,7 @@ export default function ParentPage() {
                       </p>
                       <p
                         className={`text-[11px] ${
-                          isSelected ? "text-blue-100" : "text-[#64748B]"
+                          isSelected ? "text-blue-100" : "text-[#64748B] dark:text-[#94A3B8]"
                         }`}
                       >
                         {firstAssign
@@ -621,11 +623,11 @@ export default function ParentPage() {
           {activeTripForChild && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Card className="p-3.5">
-                <p className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                  <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <MapPin className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <span>{t.remDistance}</span>
                 </p>
-                <p className="mt-1 text-base font-bold text-[#0F172A]">
+                <p className="mt-1 text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {liveJourney?.journey.remaining_distance_m !== null &&
                   liveJourney?.journey.remaining_distance_m !== undefined
                     ? `${(liveJourney.journey.remaining_distance_m / 1000).toFixed(2)} km`
@@ -633,32 +635,32 @@ export default function ParentPage() {
                 </p>
               </Card>
               <Card className="p-3.5">
-                <p className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                  <Gauge className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <Gauge className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <span>{t.currentSpeed}</span>
                 </p>
-                <p className="mt-1 text-base font-bold text-[#0F172A]">
+                <p className="mt-1 text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {liveGps ? `${liveGps.speed_kmh.toFixed(1)} km/h` : "—"}
                 </p>
                 {isStale && liveGps && (
-                  <p className="text-[10px] font-medium text-[#D97706]">{t.lastKnown}</p>
+                  <p className="text-[10px] font-medium text-[#D97706] dark:text-amber-400">{t.lastKnown}</p>
                 )}
               </Card>
               <Card className="p-3.5">
-                <p className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                  <Bus className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <Bus className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <span>{t.stopsRemaining}</span>
                 </p>
-                <p className="mt-1 text-base font-bold text-[#0F172A]">
+                <p className="mt-1 text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {liveJourney?.journey.stops_before_assigned_stop ?? "—"}
                 </p>
               </Card>
               <Card className="p-3.5">
-                <p className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                  <Navigation className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  <Navigation className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
                   <span>{t.nextStop}</span>
                 </p>
-                <p className="mt-1 truncate text-sm font-bold text-[#0F172A]">
+                <p className="mt-1 truncate text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {liveJourney?.journey.next_stop ?? "—"}
                 </p>
               </Card>
@@ -715,14 +717,14 @@ export default function ParentPage() {
         <div className="space-y-5">
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB] dark:bg-[#18263B] dark:text-[#60A5FA]">
                 <UserCheck className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
+                <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   {t.profileTitle}
                 </h2>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                   {meQuery.data.full_name} · {meQuery.data.email}
                 </p>
               </div>
@@ -730,19 +732,19 @@ export default function ParentPage() {
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold text-[#64748B] uppercase">
+                <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] uppercase">
                   {t.linkedChildren}
                 </p>
                 <ul className="mt-2 space-y-2">
                   {children.map((c) => (
                     <li
                       key={c.id}
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm"
+                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm dark:border-[#29384D] dark:bg-[#18263B]"
                     >
-                      <span className="font-semibold text-[#0F172A]">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {c.display_name}
                       </span>{" "}
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                         ({c.student_code} · {c.grade_label})
                       </span>
                     </li>
@@ -751,7 +753,7 @@ export default function ParentPage() {
               </div>
 
               <div>
-                <p className="text-xs font-semibold text-[#64748B] uppercase">
+                <p className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8] uppercase">
                   {t.languagePref}
                 </p>
                 <div className="mt-2 flex gap-2">
@@ -795,14 +797,14 @@ export default function ParentPage() {
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
-              <h3 className="text-base font-bold text-[#0F172A]">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 {t.deletionTitle}
               </h3>
             </div>
-            <p className="mt-1 text-xs text-[#64748B]">{t.deletionDesc}</p>
+            <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">{t.deletionDesc}</p>
 
             {deletionNotice && (
-              <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-[#16A34A]">
+              <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-[#16A34A] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
                 {deletionNotice}
               </p>
             )}
@@ -824,7 +826,7 @@ export default function ParentPage() {
                 rows={3}
                 required
                 placeholder="Reason for personal data deletion request (minimum 10 characters)..."
-                className="block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9] dark:placeholder:text-[#94A3B8]"
               />
               <Button
                 type="submit"
@@ -840,15 +842,15 @@ export default function ParentPage() {
                 {(deletionQuery.data ?? []).map((req) => (
                   <li
                     key={req.id}
-                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs"
+                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs dark:border-[#29384D] dark:bg-[#18263B]"
                   >
-                    <div className="flex justify-between font-semibold">
+                    <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       <span>{req.status}</span>
-                      <span className="text-[#64748B]">
+                      <span className="text-[#64748B] dark:text-[#94A3B8]">
                         {new Date(req.created_at).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="mt-1 text-[#64748B]">{req.reason}</p>
+                    <p className="mt-1 text-[#64748B] dark:text-[#94A3B8]">{req.reason}</p>
                   </li>
                 ))}
               </ul>

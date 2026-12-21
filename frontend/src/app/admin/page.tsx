@@ -350,7 +350,7 @@ export default function AdminPage() {
 
   if (meQuery.isLoading || !meQuery.data || !isAdmin) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-slate-700">
+      <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-[#475569] dark:bg-[#0B1220] dark:text-[#CBD5E1]">
         <p className="text-sm font-medium">Verifying administrator session...</p>
       </main>
     );
@@ -372,7 +372,7 @@ export default function AdminPage() {
       onLogout={() => logoutMutation.mutate()}
     >
       {bannerMessage && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-[#163D91]">
+        <div className="mb-4 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-[#163D91] dark:border-blue-800/70 dark:bg-blue-950/40 dark:text-[#60A5FA]">
           <span>{bannerMessage}</span>
           <button
             type="button"
@@ -404,47 +404,47 @@ export default function AdminPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">Total Buses</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">
+              <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">Total Buses</p>
+              <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-[#F1F5F9]">
                 {kpis?.total_buses ?? "—"}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 {kpis?.active_trips ?? 0} active · {kpis?.inactive_buses ?? 0}{" "}
                 inactive
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">Delayed Buses</p>
-              <p className="mt-1 text-2xl font-bold text-red-600">
+              <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">Delayed Buses</p>
+              <p className="mt-1 text-2xl font-bold text-red-600 dark:text-red-400">
                 {kpis?.delayed_buses ?? "—"}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 &gt; 5 min threshold (deduped)
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">Live GPS</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-600">
+              <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">Live GPS</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                 {kpis?.live_gps_buses ?? "—"}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 {kpis?.stale_gps_buses ?? 0} stale ·{" "}
                 {kpis?.unavailable_gps_buses ?? 0} unavail
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">
                 Completed Trips
               </p>
-              <p className="mt-1 text-2xl font-bold text-[#163D91]">
+              <p className="mt-1 text-2xl font-bold text-[#163D91] dark:text-[#60A5FA]">
                 {kpis?.completed_trips ?? "—"}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                 Verified destination arrivals
               </p>
             </Card>
             <Card className="p-4">
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">
                 Simulator Control
               </p>
               <Link
@@ -469,7 +469,7 @@ export default function AdminPage() {
               aria-label="Filter buses by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
             >
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active Trips</option>
@@ -480,7 +480,7 @@ export default function AdminPage() {
               aria-label="Filter buses by route"
               value={routeFilter}
               onChange={(e) => setRouteFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
             >
               <option value="ALL">All Routes</option>
               {(routesDetailQuery.data ?? []).map((r) => (
@@ -500,14 +500,14 @@ export default function AdminPage() {
               />
 
               <Card className="overflow-hidden">
-                <div className="border-b border-slate-200 px-4 py-3">
-                  <h2 className="text-sm font-semibold text-slate-900">
+                <div className="border-b border-slate-200 px-4 py-3 dark:border-[#29384D]">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                     Fleet Status Table
                   </h2>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-500">
+                    <thead className="bg-slate-50 text-slate-500 dark:bg-[#18263B] dark:text-[#94A3B8]">
                       <tr>
                         <th className="px-4 py-2.5">Bus</th>
                         <th className="px-4 py-2.5">Route / Dir</th>
@@ -516,22 +516,22 @@ export default function AdminPage() {
                         <th className="px-4 py-2.5">Delay</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-[#29384D]">
                       {filteredBuses.map((b) => (
                         <tr
                           key={b.bus_id}
                           onClick={() => setSelectedBusId(b.bus_id)}
-                          className={`cursor-pointer transition-colors hover:bg-blue-50/60 ${
-                            selectedBusId === b.bus_id ? "bg-blue-50" : ""
+                          className={`cursor-pointer transition-colors hover:bg-blue-50/60 dark:hover:bg-[#18263B]/80 ${
+                            selectedBusId === b.bus_id ? "bg-blue-50 dark:bg-[#18263B]" : ""
                           }`}
                         >
-                          <td className="px-4 py-2.5 font-semibold text-slate-900">
+                          <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-[#F1F5F9]">
                             {b.bus_code}
-                            <span className="block text-[10px] font-normal text-slate-500">
+                            <span className="block text-[10px] font-normal text-slate-500 dark:text-[#94A3B8]">
                               {b.trip_status ?? "INACTIVE"}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-slate-700">
+                          <td className="px-4 py-2.5 text-slate-700 dark:text-[#CBD5E1]">
                             {b.route_code ?? "—"}
                             {b.direction ? ` (${b.direction})` : ""}
                           </td>
@@ -574,20 +574,20 @@ export default function AdminPage() {
             {/* Bus Detail Panel */}
             <div className="xl:col-span-5">
               <Card className="p-4">
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Bus Detail View
                 </h2>
                 {busDetailQuery.isLoading ? (
                   <SkeletonBlock className="mt-3 h-64 w-full" />
                 ) : busDetailQuery.data ? (
                   <div className="mt-3 space-y-4">
-                    <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs">
+                    <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-xs dark:bg-[#18263B]">
                       <div>
-                        <p className="text-sm font-bold text-[#163D91]">
+                        <p className="text-sm font-bold text-[#163D91] dark:text-[#60A5FA]">
                           {busDetailQuery.data.bus_state.bus_code} (
                           {busDetailQuery.data.bus_state.registration_no})
                         </p>
-                        <p className="text-slate-600">
+                        <p className="text-slate-600 dark:text-[#CBD5E1]">
                           {busDetailQuery.data.bus_state.route_name ??
                             "No active trip"}
                         </p>
@@ -631,12 +631,12 @@ export default function AdminPage() {
       {/* SECTION 2: TRIPS & OPERATIONS */}
       {activeSection === "trips" && (
         <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-[#29384D]">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Trip Lifecycle &amp; History
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 Morning and evening trips across DEMONSTRATION and REAL_TIME modes.
               </p>
             </div>
@@ -644,7 +644,7 @@ export default function AdminPage() {
               aria-label="Filter trips by status"
               value={tripStatusFilter}
               onChange={(e) => setTripStatusFilter(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
             >
               <option value="ALL">All Trips</option>
               <option value="ACTIVE">Active</option>
@@ -655,7 +655,7 @@ export default function AdminPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500">
+              <thead className="bg-slate-50 text-slate-500 dark:bg-[#18263B] dark:text-[#94A3B8]">
                 <tr>
                   <th className="px-4 py-2.5">Bus / Schedule</th>
                   <th className="px-4 py-2.5">Route</th>
@@ -665,16 +665,16 @@ export default function AdminPage() {
                   <th className="px-4 py-2.5">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#29384D]">
                 {(tripsQuery.data ?? []).map((trip) => (
                   <tr key={trip.id}>
-                    <td className="px-4 py-2.5 font-semibold text-slate-900">
+                    <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-[#F1F5F9]">
                       {trip.bus_code} · {trip.schedule_code}
-                      <span className="block text-[10px] font-normal text-slate-500">
+                      <span className="block text-[10px] font-normal text-slate-500 dark:text-[#94A3B8]">
                         {trip.shift} · {trip.operating_date}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-700">
+                    <td className="px-4 py-2.5 text-slate-700 dark:text-[#CBD5E1]">
                       {trip.route_code} — {trip.route_name}
                     </td>
                     <td className="px-4 py-2.5">
@@ -737,10 +737,10 @@ export default function AdminPage() {
           <Card className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Synthetic Route Network (Coimbatore Demonstration)
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                   Morning trips depart Central Bus Depot (Synthetic) and arrive at Greenfield Synthetic Public School. Evening trips depart School.
                 </p>
               </div>
@@ -749,7 +749,7 @@ export default function AdminPage() {
                   type="file"
                   accept=".csv"
                   onChange={(e) => setCsvFile(e.target.files?.[0] ?? null)}
-                  className="text-xs"
+                  className="text-xs text-[#475569] dark:text-[#CBD5E1]"
                 />
                 <Button
                   size="sm"
@@ -766,21 +766,21 @@ export default function AdminPage() {
               {(routesDetailQuery.data ?? []).map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-[#29384D] dark:bg-[#18263B]"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="font-bold text-[#163D91]">
+                    <p className="font-bold text-[#163D91] dark:text-[#60A5FA]">
                       {r.route_code} — {r.name}
                     </p>
-                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-slate-700">
+                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-slate-700 dark:bg-[#111C2E] dark:text-[#CBD5E1]">
                       {r.total_distance_km} km
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-600">
+                  <p className="mt-1 text-slate-600 dark:text-[#CBD5E1]">
                     Buses: {r.assigned_bus_codes.join(", ") || "—"} · Depot →
                     Stop 1: {r.depot_to_stop1_km} km
                   </p>
-                  <p className="mt-1 text-slate-600">
+                  <p className="mt-1 text-slate-600 dark:text-[#CBD5E1]">
                     Stops ({r.stops.length}):{" "}
                     {r.stops.map((s) => s.name).join(" → ")}
                   </p>
@@ -794,28 +794,28 @@ export default function AdminPage() {
           </Card>
 
           <Card className="p-4">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Schedules &amp; Feasibility Diagnostics
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">
               Feasibility warnings flag routes where Depot-to-Stop-1 travel at 35 km/h exceeds the 10-minute scheduled window (schedules preserved without silent mutation).
             </p>
             <div className="mt-4 space-y-3">
               {(schedulesDetailQuery.data ?? []).map((s) => (
                 <div
                   key={s.id}
-                  className="rounded-lg border border-slate-200 p-3 text-xs"
+                  className="rounded-lg border border-slate-200 p-3 text-xs dark:border-[#29384D]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="font-bold text-slate-900">
+                      <span className="font-bold text-slate-900 dark:text-[#F1F5F9]">
                         {s.schedule_code}
                       </span>{" "}
                       · {s.bus_code} · {s.route_code} ({s.shift}) · Departs{" "}
                       {s.departure_time}
                     </div>
                     {s.feasibility && !s.feasibility.feasible && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                         <AlertTriangle className="h-3.5 w-3.5" />
                         {s.feasibility.warning_message}
                       </span>
@@ -825,7 +825,7 @@ export default function AdminPage() {
                     {s.stops.map((st) => (
                       <div
                         key={st.stop_id}
-                        className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1"
+                        className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1 dark:border-[#29384D] dark:bg-[#18263B]"
                       >
                         <span className="font-medium">{st.stop_name}:</span>
                         <span className="tabular-nums">
@@ -840,7 +840,7 @@ export default function AdminPage() {
                               time: st.planned_arrival_time,
                             })
                           }
-                          className="text-[10px] font-semibold text-[#2563EB] underline"
+                          className="text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA] underline"
                         >
                           Edit
                         </button>
@@ -852,7 +852,7 @@ export default function AdminPage() {
             </div>
 
             {editingStop && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs">
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs dark:border-blue-800/70 dark:bg-blue-950/40">
                 <span>New planned arrival (HH:MM:SS):</span>
                 <input
                   type="text"
@@ -860,7 +860,7 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setEditingStop({ ...editingStop, time: e.target.value })
                   }
-                  className="rounded border border-slate-300 bg-white px-2 py-1"
+                  className="rounded border border-slate-300 bg-white px-2 py-1 text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
                 />
                 <Button
                   size="sm"
@@ -889,15 +889,15 @@ export default function AdminPage() {
           <Card className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   Route-Specific Schedule Calibration (Preview Mode)
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                   Uses V2 training segment speeds, stop dwell, and buffer. Morning schedules calculate backwards from target school arrival; evening schedules calculate forward from school departure.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <label className="flex items-center gap-1.5 text-slate-600">
+                <label className="flex items-center gap-1.5 text-slate-600 dark:text-[#CBD5E1]">
                   Buffer/seg (s):
                   <input
                     type="number"
@@ -908,7 +908,7 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setCalibBufferSec(Math.max(0, Number(e.target.value) || 0))
                     }
-                    className="w-16 rounded border border-slate-300 px-2 py-1"
+                    className="w-16 rounded border border-slate-300 bg-white px-2 py-1 text-[#0F172A] dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#F1F5F9]"
                   />
                 </label>
                 <Button
@@ -930,7 +930,7 @@ export default function AdminPage() {
 
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500">
+                <thead className="bg-slate-50 text-slate-500 dark:bg-[#18263B] dark:text-[#94A3B8]">
                   <tr>
                     <th className="px-3 py-2">Schedule</th>
                     <th className="px-3 py-2">Current Dep → End</th>
@@ -941,19 +941,19 @@ export default function AdminPage() {
                     <th className="px-3 py-2">Segments</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#29384D]">
                   {(calibrationPreviewQuery.data?.schedules ?? []).map((item) => (
                     <tr key={item.schedule_id}>
-                      <td className="px-3 py-2 font-semibold text-slate-900">
+                      <td className="px-3 py-2 font-semibold text-slate-900 dark:text-[#F1F5F9]">
                         {item.schedule_code} ({item.route_code})
-                        <span className="block text-[10px] font-normal text-slate-500">
+                        <span className="block text-[10px] font-normal text-slate-500 dark:text-[#94A3B8]">
                           {item.shift} · {item.total_distance_km} km
                         </span>
                       </td>
                       <td className="px-3 py-2 tabular-nums">
                         {item.current_departure_time} → {item.current_end_time}
                       </td>
-                      <td className="px-3 py-2 font-semibold text-[#163D91] tabular-nums">
+                      <td className="px-3 py-2 font-semibold text-[#163D91] dark:text-[#60A5FA] tabular-nums">
                         {item.recommended_departure_time} →{" "}
                         {item.recommended_end_time}
                       </td>
@@ -998,7 +998,7 @@ export default function AdminPage() {
             </div>
 
             {calibExpandedId && (
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs dark:border-[#29384D] dark:bg-[#18263B]">
                 {(() => {
                   const sel = calibrationPreviewQuery.data?.schedules.find(
                     (s) => s.schedule_id === calibExpandedId
@@ -1006,17 +1006,17 @@ export default function AdminPage() {
                   if (!sel) return null;
                   return (
                     <div className="space-y-2">
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
                         Segment Breakdown — {sel.schedule_code} ({sel.route_code})
                       </p>
                       {sel.feasibility_warnings.map((w, i) => (
-                        <p key={i} className="text-amber-800">
+                        <p key={i} className="text-amber-800 dark:text-amber-300">
                           • {w}
                         </p>
                       ))}
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-[11px]">
-                          <thead className="text-slate-500">
+                          <thead className="text-slate-500 dark:text-[#94A3B8]">
                             <tr>
                               <th className="py-1 pr-2">Stop</th>
                               <th className="py-1 pr-2">Dist</th>
@@ -1026,7 +1026,7 @@ export default function AdminPage() {
                               <th className="py-1 pr-2">Travel / Dwell / Buf</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200">
+                          <tbody className="divide-y divide-slate-200 dark:divide-[#29384D]">
                             {sel.segments.map((seg) => (
                               <tr key={seg.stop_id}>
                                 <td className="py-1 pr-2 font-medium">
@@ -1069,14 +1069,14 @@ export default function AdminPage() {
       {activeSection === "people" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card className="overflow-hidden">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <h2 className="text-sm font-semibold text-slate-900">
+            <div className="border-b border-slate-200 px-4 py-3 dark:border-[#29384D]">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Synthetic Student Assignments
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500">
+                <thead className="bg-slate-50 text-slate-500 dark:bg-[#18263B] dark:text-[#94A3B8]">
                   <tr>
                     <th className="px-4 py-2">Student</th>
                     <th className="px-4 py-2">Schedule</th>
@@ -1084,10 +1084,10 @@ export default function AdminPage() {
                     <th className="px-4 py-2">Stop</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#29384D]">
                   {(assignmentsQuery.data ?? []).map((a) => (
                     <tr key={a.id}>
-                      <td className="px-4 py-2 font-medium text-slate-900">
+                      <td className="px-4 py-2 font-medium text-slate-900 dark:text-[#F1F5F9]">
                         {a.student.display_name} ({a.student.student_code})
                       </td>
                       <td className="px-4 py-2">{a.schedule_code}</td>
@@ -1101,7 +1101,7 @@ export default function AdminPage() {
           </Card>
 
           <Card className="p-4">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
               Personal Data Deletion Requests
             </h2>
             <div className="mt-3 space-y-2 text-xs">
@@ -1115,13 +1115,13 @@ export default function AdminPage() {
                 (deletionQuery.data ?? []).map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 p-3"
+                    className="flex items-center justify-between rounded-lg border border-slate-200 p-3 dark:border-[#29384D]"
                   >
                     <div>
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
                         Status: {d.status}
                       </p>
-                      <p className="text-slate-600">{d.reason ?? "No reason"}</p>
+                      <p className="text-slate-600 dark:text-[#CBD5E1]">{d.reason ?? "No reason"}</p>
                     </div>
                     {d.status === "PENDING" && (
                       <div className="flex gap-2">

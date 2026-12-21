@@ -86,3 +86,9 @@
 ## Stage E3.4 – PS10 Transit Frontend & UX Transformation (December 21, 2026)
 - **Design System & Dark Mode**: Centralized `:root` and `.dark` tokens in `globals.css` with pre-hydration `THEME_INIT_SCRIPT` in `layout.tsx`, `ThemeProvider`, `ToastProvider`, and `Ps10Logo`.
 - **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.
+
+
+## Stage E3.4.1 – Dark Mode Correction & Intelligent Live Map (December 21, 2026)
+- **Dark-Mode Contrast Fixes**: Resolved white-on-white and light-only surface/text/input/button defects across `JourneyAssistantPanel.tsx`, `ParentArrivalCard.tsx`, `ParentNotificationCentre.tsx`, `SmartJourneyView.tsx`, `parent/page.tsx`, `admin/page.tsx`, `admin/simulator/page.tsx`, and Leaflet popup/zoom CSS in `globals.css`.
+- **Live Map & Fleet Map Enhancements**: Added shared SVG `DivIcon` builders (`frontend/src/lib/map-icons.ts`) with distinct Live/Stopped/Delayed/Stale/Unavailable bus markers, Depot/School/Stop/Landmark icons, travelled vs remaining polylines, info overlay, collapsible Legend, and Expand/Collapse view (`docs/live_map_design.md`).
+- **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.

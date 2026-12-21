@@ -11,6 +11,12 @@ PredictionMethod = Literal[
     "LOW_CONFIDENCE_FALLBACK",
     "UNAVAILABLE",
 ]
+StopLifecycleStatus = Literal[
+    "UPCOMING",
+    "APPROACHING",
+    "ARRIVED_CONFIRMED",
+    "PASSED_UNCONFIRMED",
+]
 
 
 class StopEtaPrediction(BaseModel):
@@ -37,6 +43,11 @@ class StopEtaPrediction(BaseModel):
     arrived: bool = False
     actual_arrival: datetime | None = None
     event_id: uuid.UUID | None = None
+    stop_lifecycle_status: StopLifecycleStatus = "UPCOMING"
+    eta_eligible: bool = True
+    passed_without_confirmation: bool = False
+    reconciled_from_gps_outage: bool = False
+    state_revision: int = 0
 
 
 class NotificationOut(BaseModel):

@@ -104,6 +104,16 @@ def build_journey_assistant(
             obs=["two_consecutive_geofence_observations"],
         )
 
+    if assigned_point is not None and assigned_point.status == "PASSED":
+        return _make(
+            "ASSIGNED_STOP_ARRIVED",
+            "assistant.assigned_stop_passed_unconfirmed",
+            "PASSED_STOP_UNCONFIRMED",
+            f"Your bus has passed your assigned {stop_label} ({assigned_point.display_name}). Arrival could not be confirmed.",
+            params={"stop_name": assigned_point.display_name},
+            obs=["verified_route_progress_beyond_stop"],
+        )
+
     # Stale / outage / unavailable GPS: never describe current movement as verified fact
     if journey.gps_freshness == "STALE":
         return _make(
@@ -240,6 +250,8 @@ def answer_quick_question(
         if assigned_point and assigned_point.status == "ARRIVED" and assigned_point.actual_arrival:
             t_str = assigned_point.actual_arrival.astimezone(IST).strftime("%I:%M %p")
             ans = f"Your bus arrived at {assigned_point.display_name} at {t_str} IST."
+        elif assigned_point and assigned_point.status == "PASSED":
+            ans = f"Your bus has already passed {assigned_point.display_name}, but arrival could not be confirmed."
         elif assigned_point and assigned_point.predicted_arrival:
             t_str = assigned_point.predicted_arrival.astimezone(IST).strftime("%I:%M %p")
             ans = f"Estimated arrival at {assigned_point.display_name} is {t_str} IST."
@@ -280,6 +292,8 @@ def answer_quick_question(
     if intent == "WHEN_SHOULD_I_GET_READY":
         if assigned_point and assigned_point.status == "ARRIVED":
             ans = f"Your bus has already arrived at your {stop_label}."
+        elif assigned_point and assigned_point.status == "PASSED":
+            ans = f"Your bus has already passed your {stop_label} ({assigned_point.display_name})."
         elif journey.remaining_distance_m is not None and journey.remaining_distance_m <= APPROACHING_DISTANCE_M:
             ans = f"Your bus is within {round(journey.remaining_distance_m)}m of your {stop_label}. Please be ready now."
         elif journey.stops_before_assigned_stop is not None:
@@ -316,6 +330,8 @@ def answer_quick_question(
     if intent == "HAS_BUS_ARRIVED":
         if assigned_point and assigned_point.status == "ARRIVED":
             ans = f"Yes, verified arrival was confirmed at {assigned_point.display_name}."
+        elif assigned_point and assigned_point.status == "PASSED":
+            ans = f"Your bus has passed {assigned_point.display_name}, though arrival could not be confirmed due to missing GPS evidence."
         else:
             ans = f"No, verified arrival at your {stop_label} has not been confirmed yet."
         return QuickQuestionAnswerOut(

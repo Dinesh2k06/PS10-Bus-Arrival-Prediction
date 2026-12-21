@@ -151,7 +151,7 @@ export default function ParentArrivalCard({
     );
   }
 
-  if (eta?.arrived) {
+  if (eta?.arrived || eta?.stop_lifecycle_status === "ARRIVED_CONFIRMED") {
     return (
       <Card className="border-emerald-200 bg-emerald-50/60 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,11 +171,50 @@ export default function ParentArrivalCard({
           </span>
         </div>
         <h2 className="mt-2 text-2xl font-bold text-[#0F172A]">
-          {t.statusArrived} · {busCode}
+          Bus arrived at {formatClockTime(eta.actual_arrival, locale)}
         </h2>
         <p className="mt-1 text-sm text-[#64748B]">
-          {t.msgArrived} ({stopName ?? eta.stop_name ?? "—"} ·{" "}
-          {formatClockTime(eta.actual_arrival, locale)})
+          {busCode} · {stopName ?? eta.stop_name ?? "—"} · {t.scheduledPickup}:{" "}
+          {schedTimeText}
+        </p>
+      </Card>
+    );
+  }
+
+  if (
+    eta?.passed_without_confirmation ||
+    eta?.stop_lifecycle_status === "PASSED_UNCONFIRMED" ||
+    eta?.eta_eligible === false
+  ) {
+    return (
+      <Card className="border-amber-200 bg-amber-50/60 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge
+              tone="warning"
+              icon={<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              {t.stopPassedBadge}
+            </StatusBadge>
+            {simulationMode === "DEMONSTRATION" && (
+              <StatusBadge tone="primary">{t.demoModeBadge}</StatusBadge>
+            )}
+          </div>
+          <span className="font-mono text-xs text-[#64748B]" aria-live="off">
+            {currentClockIst}
+          </span>
+        </div>
+        <h2 className="mt-2 text-lg font-bold text-[#0F172A]">
+          {t.stopPassedTitle}
+        </h2>
+        {eta.reconciled_from_gps_outage && (
+          <p className="mt-1 text-sm text-amber-900">
+            {t.stopPassedOutageNote}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-[#64748B]">
+          {busCode} · {stopName ?? eta.stop_name ?? "—"} · {t.scheduledPickup}:{" "}
+          {schedTimeText}
         </p>
       </Card>
     );

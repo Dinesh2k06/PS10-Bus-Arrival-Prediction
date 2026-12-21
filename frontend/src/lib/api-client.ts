@@ -59,6 +59,11 @@ export interface StopEtaPrediction {
   arrived: boolean;
   actual_arrival?: string | null;
   event_id?: string | null;
+  stop_lifecycle_status?: "UPCOMING" | "APPROACHING" | "ARRIVED_CONFIRMED" | "PASSED_UNCONFIRMED";
+  eta_eligible?: boolean;
+  passed_without_confirmation?: boolean;
+  reconciled_from_gps_outage?: boolean;
+  state_revision?: number;
 }
 
 export interface NotificationItem {

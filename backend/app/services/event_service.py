@@ -260,9 +260,23 @@ def _build_parent_message_for_students(
             f"{prefix}Your child's bus is estimated to arrive {mins} minutes late at {stop_label}.{eta_str}"
         )
     if event.event_type == "ARRIVAL":
+        arr_ts_raw = payload.get("actual_arrival_at")
+        arr_str = ""
+        if arr_ts_raw:
+            try:
+                arr_dt = datetime.fromisoformat(str(arr_ts_raw).replace("Z", "+00:00"))
+                arr_ist = arr_dt.astimezone(ZoneInfo("Asia/Kolkata")).strftime("%I:%M %p")
+                arr_str = f" at {arr_ist}"
+            except ValueError:
+                pass
         return (
             f"Bus arrived – {students_label} ({bus_code} | {dir_label}): "
-            f"Your child's bus has arrived at {stop_label}."
+            f"Your child's bus arrived at {stop_label}{arr_str}."
+        )
+    if event.event_type == "STOP_PASSED_UNCONFIRMED":
+        return (
+            f"Stop passed (unconfirmed) – {students_label} ({bus_code} | {dir_label}): "
+            f"Your child's bus has passed {stop_label}, but arrival could not be confirmed due to missing GPS evidence."
         )
     if event.event_type == "COMPLETION":
         dest = payload.get("destination_stop") or "its scheduled destination"
@@ -291,7 +305,7 @@ def _authorised_parent_students_for_event(
         )
         .order_by(Student.student_code.asc())
     )
-    if event.event_type in ("DELAY", "ARRIVAL") and event.stop_id is not None:
+    if event.event_type in ("DELAY", "ARRIVAL", "STOP_PASSED_UNCONFIRMED") and event.stop_id is not None:
         stmt = stmt.where(StudentAssignment.stop_id == event.stop_id)
 
     grouped: dict[uuid.UUID, list[Student]] = {}

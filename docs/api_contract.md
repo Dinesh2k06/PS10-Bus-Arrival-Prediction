@@ -65,3 +65,8 @@ Base URL: `/api/v1` · Interactive Docs: `/docs` (Swagger UI), `/redoc` (ReDoc),
 - `GET /api/v1/admin/schedules/calibration-preview` – Preview route-specific morning/evening calibration without modifying schedules.
 - `POST /api/v1/admin/schedules/calibration-apply` – Apply approved calibration to future trips (`confirm_apply=true`, CSRF-protected, audited).
 - `GET /api/v1/admin/schedules/calibration-audits` – List historical schedule calibration audit snapshots.
+
+
+## Stage E3.2 ETA & SSE Contract Additions
+- `StopEtaPrediction` now includes `stop_lifecycle_status` (`UPCOMING | APPROACHING | ARRIVED_CONFIRMED | PASSED_UNCONFIRMED`), `eta_eligible` (bool), `passed_without_confirmation` (bool), `reconciled_from_gps_outage` (bool), and monotonic `state_revision` (int).
+- SSE `eta_update` payload includes `state_revision` to prevent stale out-of-order updates from restoring countdowns for resolved stops.

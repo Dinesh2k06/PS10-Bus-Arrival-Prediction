@@ -90,6 +90,9 @@ export const DICT = {
     pointDestination: "Destination",
     yourStop: "Your Stop",
     busHere: "Bus is here",
+    stopPassedBadge: "Passed (Unconfirmed)",
+    stopPassedTitle: "Bus has passed your assigned stop. Arrival could not be confirmed.",
+    stopPassedOutageNote: "GPS signal was temporarily unavailable while the bus crossed your stop.",
   },
   ta: {
     appTitle: "PS10 – பள்ளிப் பேருந்து வருகை மற்றும் தாமத கணிப்பு தளம்",
@@ -178,6 +181,9 @@ export const DICT = {
     pointDestination: "இலக்கு",
     yourStop: "உங்கள் நிறுத்தம்",
     busHere: "பேருந்து இங்கே",
+    stopPassedBadge: "கடந்தது (உறுதிப்படுத்தப்படவில்லை)",
+    stopPassedTitle: "பேருந்து உங்கள் நிறுத்தத்தை கடந்துவிட்டது. வருகை உறுதிப்படுத்தப்படவில்லை.",
+    stopPassedOutageNote: "பேருந்து உங்கள் நிறுத்தத்தை கடந்தபோது GPS சிக்னல் தற்காலிகமாக கிடைக்கவில்லை.",
   },
 } as const;
 
@@ -192,6 +198,7 @@ const ASSISTANT_TAMIL_TEMPLATES: Record<string, string> = {
   "assistant.waiting_at_stop": "பேருந்து ஒரு நிறுத்தத்தில் நின்று கொண்டிருக்கிறது.",
   "assistant.approaching_stop": "பேருந்து உங்கள் நிறுத்தத்தை நெருங்குகிறது. தயாராக இருங்கள்.",
   "assistant.assigned_stop_arrived": "உங்கள் நிறுத்தத்திற்குப் பேருந்து வந்துவிட்டது.",
+  "assistant.assigned_stop_passed_unconfirmed": "பேருந்து உங்கள் நிறுத்தத்தை கடந்துவிட்டது. வருகை உறுதிப்படுத்தப்படவில்லை.",
   "assistant.trip_completed": "பள்ளிப் பேருந்து தனது இறுதி இலக்கை அடைந்துவிட்டது.",
   "assistant.trip_cancelled": "இந்தப் பயணம் பள்ளி நிர்வாகத்தால் ரத்து செய்யப்பட்டது.",
   "assistant.gps_stale": "இருப்பிடப் புதுப்பிப்பு தாமதமாகிறது. மதிப்பிடப்பட்ட வருகை காட்டப்படுகிறது.",

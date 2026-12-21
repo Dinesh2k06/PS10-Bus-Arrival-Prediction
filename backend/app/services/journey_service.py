@@ -208,7 +208,7 @@ def build_smart_journey(
         dist_m = _match_stop_distance_m(stop, waypoints, cum_m, idx)
         eta = eta_by_stop.get(ts.stop_id)
 
-        if ts.actual_arrival_at is not None:
+        if ts.actual_arrival_at is not None or ts.lifecycle_status == "ARRIVED_CONFIRMED":
             p_status: PointStatus = "ARRIVED"
             last_verified_stop = stop_name
             if (
@@ -221,6 +221,8 @@ def build_smart_journey(
                 <= 75.0
             ):
                 near_verified_stop = True
+        elif ts.lifecycle_status == "PASSED_UNCONFIRMED":
+            p_status = "PASSED"
         else:
             p_status = "UPCOMING"
             if next_stop is None:
@@ -232,6 +234,7 @@ def build_smart_journey(
                 1
                 for prior in trip_stops[:idx]
                 if prior.actual_arrival_at is None
+                and prior.lifecycle_status not in ("ARRIVED_CONFIRMED", "PASSED_UNCONFIRMED")
             )
 
         points.append(

@@ -327,9 +327,13 @@ export default function SmartJourneyView({
                       ? "border-[#2563EB] bg-blue-50/60"
                       : isLandmark
                         ? "border-dashed border-slate-300 bg-slate-50/80"
-                        : isArrived || isPassed
+                        : isArrived
                           ? "border-emerald-200 bg-emerald-50/40"
-                          : "border-slate-200 bg-white"
+                          : isPassed && pt.point_type === "PASSENGER_STOP"
+                            ? "border-amber-200 bg-amber-50/40"
+                            : isPassed
+                              ? "border-slate-200 bg-slate-50/60"
+                              : "border-slate-200 bg-white"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

@@ -161,3 +161,10 @@ An integrated web application providing school bus live tracking, stop-specific 
 - **Preview & Safe Approval**: Admin `Routes & Schedules` tab previews before/after schedules and requires explicit confirmation (`confirm_apply=true`) before updating future trips; active/completed trips and `trip_stops` snapshots remain untouched, and previous snapshots are archived in `schedule_calibration_audits`.
 - **ML Validation**: Held-out V2 validation (`reports/ml_v2/calibration_validation_report.json`) confirmed `8.1330` min MAE under calibrated shifts vs `8.1930` min original (`15.8406` min baseline); V2 (`v2.0.0-e1.1`) retained without retraining.
 - **Verification**: **47/47 automated tests passed** (42 backend + 5 ML); TypeScript, ESLint, and Docker production build passed.
+
+
+## Stage E3.2 – GPS Recovery, Stop Reconciliation & ETA Lifecycle Correction
+- **Stop Lifecycle Persistence**: Migration `a1b2c3d4e5f7` adds `lifecycle_status`, `passed_at`, and `reconciled_from_gps_outage` to `trip_stops`.
+- **Chronological Reconciliation**: `backend/app/services/stop_reconciliation.py` processes `ACCEPTED` GPS history chronologically on every ingest/reconnect to confirm historical arrivals (`ARRIVED_CONFIRMED` with historical observation timestamp) or mark unconfirmed passed stops (`PASSED_UNCONFIRMED`) without fabricating `actual_arrival_at` or `ARRIVAL` events.
+- **ETA Eligibility & UI**: `eta_service.py` skips LightGBM/baseline inference and suppresses delay flags for `ARRIVED_CONFIRMED` and `PASSED_UNCONFIRMED` stops; `ParentArrivalCard.tsx`, `SmartJourneyView.tsx`, `assistant_service.py`, and `parent/page.tsx` SSE ordering prevent any countdown for passed stops.
+- **Verification**: **50/50 automated tests passed** (45 backend + 5 ML); TypeScript, ESLint, and Docker production build passed.

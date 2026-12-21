@@ -9,12 +9,10 @@ from app.core.config import settings
 from app.models import Bus, GpsRecord, GpsValidationStatus, Trip, TripStatus
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
 from app.services.eta_service import compute_and_store_trip_etas
-from app.services.event_service import (
-    evaluate_verified_arrival_and_completion,
-    record_delay_events_from_etas,
-)
+from app.services.event_service import record_delay_events_from_etas
 from app.services.geo import GpsFreshness, compute_freshness, haversine_km
 from app.services.gps_cache import publish_trip_event, update_latest_gps_cache
+from app.services.stop_reconciliation import reconcile_trip_stops_from_gps_history
 
 
 def _is_same_payload(existing: GpsRecord, payload: GpsIngestRequest) -> bool:
@@ -204,9 +202,13 @@ def ingest_gps_observation(
     cache_updated = False
     if val_status == GpsValidationStatus.ACCEPTED:
         cache_updated = update_latest_gps_cache(record)
-        # Only publish live update if this observation is the newest verified point
+        arrival_evs, passed_evs, completion_ev, reconciled_changed = (
+            reconcile_trip_stops_from_gps_history(db, trip=trip, now=now)
+        )
+        freshness, age_sec = compute_freshness(record.recorded_at, now)
+
+        # Only publish live GPS marker update if this observation is the newest verified point
         if cache_updated:
-            freshness, age_sec = compute_freshness(record.recorded_at, now)
             publish_trip_event(
                 trip.id,
                 "gps_update",
@@ -224,38 +226,38 @@ def ingest_gps_observation(
                 },
             )
 
-            arrival_ev, completion_ev = evaluate_verified_arrival_and_completion(
+        if completion_ev is not None:
+            publish_trip_event(
+                trip.id,
+                "trip_status",
+                {
+                    "trip_id": str(trip.id),
+                    "status": TripStatus.COMPLETED.value,
+                    "timestamp": now.isoformat(),
+                },
+            )
+        elif trip.status == TripStatus.ACTIVE and (cache_updated or reconciled_changed):
+            preds = compute_and_store_trip_etas(
                 db,
                 trip=trip,
-                latest_gps=record,
-                is_live_fresh=(freshness == GpsFreshness.LIVE),
+                now=now,
+                source_gps=record if cache_updated else None,
+                persist_rows=True,
+                force_recompute=reconciled_changed,
             )
-            if completion_ev is not None:
+            record_delay_events_from_etas(db, trip=trip, predictions=preds, now=now)
+            if preds:
                 publish_trip_event(
                     trip.id,
-                    "trip_status",
+                    "eta_update",
                     {
                         "trip_id": str(trip.id),
-                        "status": TripStatus.COMPLETED.value,
-                        "timestamp": now.isoformat(),
+                        "freshness": freshness.value,
+                        "server_time": now.isoformat(),
+                        "state_revision": preds[0].state_revision,
+                        "predictions": [p.model_dump(mode="json") for p in preds],
                     },
                 )
-            elif trip.status == TripStatus.ACTIVE:
-                preds = compute_and_store_trip_etas(
-                    db, trip=trip, now=now, source_gps=record, persist_rows=True
-                )
-                record_delay_events_from_etas(db, trip=trip, predictions=preds, now=now)
-                if preds:
-                    publish_trip_event(
-                        trip.id,
-                        "eta_update",
-                        {
-                            "trip_id": str(trip.id),
-                            "freshness": freshness.value,
-                            "server_time": now.isoformat(),
-                            "predictions": [p.model_dump(mode="json") for p in preds],
-                        },
-                    )
 
     return GpsIngestResponse(
         status=val_status.value,

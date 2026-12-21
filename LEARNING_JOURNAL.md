@@ -70,3 +70,9 @@
 - **Route Audit Findings**: `SCH-AM-02` (14.87 km Seg 0 requiring 89.2 km/h), `SCH-AM-04` (12.27 km Seg 0 requiring 73.6 km/h), `SCH-AM-05` (Seg 0 43.9 km/h, Seg 2 44.4 km/h), and `SCH-PM-05` (Seg 3 44.4 km/h) had unrealistic windows under uniform 10-min/7-min allocations.
 - **V2 Retention Verified**: Held-out V2 test validation under calibrated morning departure clock (`06:xx` IST, still `MORNING_PEAK`) and `schedule_deviation_sec` shift yielded `8.1330` min MAE vs `8.1930` min original (`15.8406` min baseline), confirming V2 compatibility without V3 retraining.
 - **Verification**: 42/42 backend tests + 5/5 ML tests = 47/47 passed.
+
+
+## Stage E3.2 – GPS Recovery & Stop Reconciliation (December 21, 2026)
+- **Root Cause**: `gps_ingest.py` required `freshness == LIVE` for arrival confirmation, and `eta_service.py` only checked `actual_arrival_at is not None`, causing passed stops after GPS outages to continue receiving increasing LightGBM ETAs and countdowns.
+- **Fix**: Implemented chronological `ACCEPTED` GPS history reconciliation (`stop_reconciliation.py`), persistent `trip_stops.lifecycle_status`, `eta_eligible` enforcement, monotonic `state_revision` SSE guards, and distinct `PASSED_UNCONFIRMED` UI/assistant/notification states.
+- **Verification**: 45/45 backend tests + 5/5 ML tests = 50/50 passed.

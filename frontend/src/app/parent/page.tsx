@@ -305,6 +305,11 @@ export default function ParentPage() {
           const incoming = parsed.predictions.filter((p) => p.trip_id === tripId);
           if (incoming.length > 0) {
             setLiveEtas((prev) => {
+              const prevRev = prev[0]?.state_revision ?? 0;
+              const nextRev = incoming[0]?.state_revision ?? 0;
+              if (nextRev > 0 && prevRev > 0 && nextRev < prevRev) {
+                return prev;
+              }
               const prevObs = prev[0]?.observation_timestamp;
               const nextObs = incoming[0]?.observation_timestamp;
               if (

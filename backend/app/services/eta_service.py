@@ -118,6 +118,7 @@ def compute_and_store_trip_etas(
     now: datetime | None = None,
     source_gps: GpsRecord | None = None,
     persist_rows: bool = True,
+    force_recompute: bool = False,
 ) -> list[StopEtaPrediction]:
     """Compute stop-based ETAs for upcoming unreached stops on an active trip."""
     pred_now = now or datetime.now(timezone.utc)
@@ -167,7 +168,7 @@ def compute_and_store_trip_etas(
 
     # Prevent older late GPS from overwriting a newer cached prediction state
     cached_before = get_cached_trip_etas(trip.id)
-    if cached_before and obs_ts is not None:
+    if cached_before and obs_ts is not None and not force_recompute:
         prev_obs_strs = [
             c.get("observation_timestamp")
             for c in cached_before
@@ -234,13 +235,15 @@ def compute_and_store_trip_etas(
     ml_feature_rows: list[dict] = []
     baseline_secs: list[float | None] = []
 
+    state_rev = int(latest_gps.sequence_number) if latest_gps is not None else 0
+
     for idx, ts in enumerate(trip_stops):
         sched_arr = ts.scheduled_arrival_at
         if sched_arr.tzinfo is None:
             sched_arr = sched_arr.replace(tzinfo=timezone.utc)
 
-        if ts.actual_arrival_at is not None:
-            act_arr = ts.actual_arrival_at
+        if ts.actual_arrival_at is not None or ts.lifecycle_status == "ARRIVED_CONFIRMED":
+            act_arr = ts.actual_arrival_at or pred_now
             if act_arr.tzinfo is None:
                 act_arr = act_arr.replace(tzinfo=timezone.utc)
             predictions.append(
@@ -257,22 +260,82 @@ def compute_and_store_trip_etas(
                     prediction_timestamp=pred_now,
                     gps_age_seconds=age_sec,
                     data_freshness=freshness.value,
-                    prediction_method="LIGHTGBM"
-                    if freshness == GpsFreshness.LIVE and predictor is not None
-                    else "HISTORICAL_FALLBACK",
-                    model_version=runtime_ml_service.model_version
-                    if predictor is not None
-                    else None,
-                    confidence="HIGH" if freshness == GpsFreshness.LIVE else "MEDIUM",
+                    prediction_method="UNAVAILABLE",
+                    model_version=None,
+                    confidence="HIGH",
                     delay_minutes=round((act_arr - sched_arr).total_seconds() / 60.0, 2),
                     delay_flag=(act_arr - sched_arr).total_seconds()
                     > settings.DELAY_THRESHOLD_SECONDS,
                     arrived=True,
                     actual_arrival=act_arr,
+                    stop_lifecycle_status="ARRIVED_CONFIRMED",
+                    eta_eligible=False,
+                    passed_without_confirmation=False,
+                    reconciled_from_gps_outage=bool(ts.reconciled_from_gps_outage),
+                    state_revision=state_rev,
                 )
             )
             baseline_secs.append(None)
             continue
+
+        stop_obj = stop_map.get(ts.stop_id)
+        if stop_obj is not None and waypoints:
+            wp_idx = min(
+                range(len(waypoints)),
+                key=lambda i: haversine_km(
+                    stop_obj.latitude, stop_obj.longitude, waypoints[i][0], waypoints[i][1]
+                ),
+            )
+        else:
+            wp_idx = min(max(0, ts.stop_sequence - 1), len(cum_m) - 1)
+        target_stop_dist_m = cum_m[wp_idx]
+
+        is_passed_unconfirmed = ts.lifecycle_status == "PASSED_UNCONFIRMED" or (
+            latest_gps is not None and bus_progress_m > target_stop_dist_m + 150.0
+        )
+        if is_passed_unconfirmed:
+            predictions.append(
+                StopEtaPrediction(
+                    bus_id=trip.bus_id,
+                    trip_id=trip.id,
+                    stop_id=ts.stop_id,
+                    stop_name=stop_map[ts.stop_id].name if ts.stop_id in stop_map else None,
+                    stop_order=ts.stop_sequence,
+                    scheduled_arrival=sched_arr,
+                    predicted_arrival=None,
+                    remaining_time_seconds=None,
+                    observation_timestamp=obs_ts,
+                    prediction_timestamp=pred_now,
+                    gps_age_seconds=age_sec,
+                    data_freshness=freshness.value,
+                    prediction_method="UNAVAILABLE",
+                    model_version=None,
+                    confidence="UNAVAILABLE",
+                    delay_minutes=None,
+                    delay_flag=None,
+                    is_estimate=False,
+                    is_approximate=False,
+                    awaiting_confirmation=False,
+                    arrived=False,
+                    actual_arrival=None,
+                    stop_lifecycle_status="PASSED_UNCONFIRMED",
+                    eta_eligible=False,
+                    passed_without_confirmation=True,
+                    reconciled_from_gps_outage=bool(ts.reconciled_from_gps_outage),
+                    state_revision=state_rev,
+                )
+            )
+            baseline_secs.append(None)
+            continue
+
+        lifecycle_now = (
+            "APPROACHING"
+            if (
+                latest_gps is not None
+                and 0.0 < (target_stop_dist_m - bus_progress_m) <= 500.0
+            )
+            else "UPCOMING"
+        )
 
         if latest_gps is None or obs_ts is None or freshness == GpsFreshness.UNAVAILABLE:
             predictions.append(
@@ -296,22 +359,13 @@ def compute_and_store_trip_etas(
                     delay_flag=None,
                     is_estimate=False,
                     is_approximate=False,
+                    stop_lifecycle_status=lifecycle_now,
+                    eta_eligible=True,
+                    state_revision=state_rev,
                 )
             )
             baseline_secs.append(None)
             continue
-
-        stop_obj = stop_map.get(ts.stop_id)
-        if stop_obj is not None and waypoints:
-            wp_idx = min(
-                range(len(waypoints)),
-                key=lambda i: haversine_km(
-                    stop_obj.latitude, stop_obj.longitude, waypoints[i][0], waypoints[i][1]
-                ),
-            )
-        else:
-            wp_idx = min(max(0, ts.stop_sequence - 1), len(cum_m) - 1)
-        target_stop_dist_m = cum_m[wp_idx]
 
         if freshness == GpsFreshness.LIVE and predictor is not None:
             feat_row, b_sec, _ = build_runtime_feature_row(
@@ -352,6 +406,9 @@ def compute_and_store_trip_etas(
                     confidence="HIGH",
                     is_estimate=False,
                     is_approximate=(max(0.0, target_stop_dist_m - bus_progress_m) > 3000.0),
+                    stop_lifecycle_status=lifecycle_now,
+                    eta_eligible=True,
+                    state_revision=state_rev,
                 )
             )
         else:
@@ -401,6 +458,9 @@ def compute_and_store_trip_etas(
                     is_estimate=True,
                     is_approximate=True,
                     awaiting_confirmation=awaiting,
+                    stop_lifecycle_status=lifecycle_now,
+                    eta_eligible=True,
+                    state_revision=state_rev,
                 )
             )
             baseline_secs.append(b_sec)
@@ -430,7 +490,7 @@ def compute_and_store_trip_etas(
 
     if persist_rows:
         for p in predictions:
-            if p.arrived:
+            if not p.eta_eligible or p.arrived or p.passed_without_confirmation:
                 continue
             db.add(
                 EtaPrediction(

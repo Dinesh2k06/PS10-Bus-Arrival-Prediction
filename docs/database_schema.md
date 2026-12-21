@@ -117,3 +117,7 @@ erDiagram
 
 ## Stage E3.1 Migration (`f1a2b3c4d5e6`)
 - Added `schedule_calibration_audits` table (`school_id`, `schedule_id`, `applied_by_user_id`, `previous_departure_time`, `new_departure_time`, `previous_stops_snapshot`, `new_stops_snapshot`, `calibration_params`) for rollback and auditability.
+
+
+## Stage E3.2 Migration (`a1b2c3d4e5f7`)
+- Extended `trip_stops` with `lifecycle_status` (`VARCHAR(24)`, default `'UPCOMING'`), `passed_at` (`TIMESTAMPTZ`), and `reconciled_from_gps_outage` (`BOOLEAN`, default `false`), backfilling `'ARRIVED_CONFIRMED'` for rows with `actual_arrival_at IS NOT NULL`.

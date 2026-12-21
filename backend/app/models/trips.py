@@ -3,6 +3,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -103,6 +104,15 @@ class TripStop(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     scheduled_arrival_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     actual_arrival_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    lifecycle_status: Mapped[str] = mapped_column(
+        String(24), default="UPCOMING", server_default="UPCOMING", nullable=False
+    )
+    passed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reconciled_from_gps_outage: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
     )
 
     trip: Mapped["Trip"] = relationship("Trip", back_populates="trip_stops")

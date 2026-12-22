@@ -43,6 +43,11 @@ artifacts/models_v2/*.joblib
 artifacts/models_v2/*.pkl
 artifacts/models_v2/*.bin
 artifacts/models_v2/*.txt
+!artifacts/models_v2/lgbm_eta_model.txt
+!artifacts/models_v2/metadata.json
+!artifacts/models_v2/feature_schema.json
+!artifacts/models_v2/segment_statistics.json
+!artifacts/models_v2/uncertainty_ranges.json
 artifacts/smoke_models/
 reports/ml_smoke/
 !data/raw/.gitkeep

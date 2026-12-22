@@ -78,7 +78,7 @@ PS10-BusArrival/
 │   └── tests/                  # 49 backend integration & regression tests
 ├── frontend/                   # Next.js 15 App Router application
 ├── ml_training/                # Offline 500-trip dataset generation, training & evaluation
-├── artifacts/                  # Tracked schemas/metadata (gitignored model binaries)
+├── artifacts/                  # Tracked V2 LightGBM runtime artifacts (models_v2/); V1 & joblib binaries gitignored
 ├── data/                       # Small CSV fixtures (gitignored large generated CSVs)
 ├── reports/                    # Evaluation charts & JSON summaries
 ├── docs/                       # Architecture, schema, API, security & verification docs
@@ -106,13 +106,20 @@ PS10-BusArrival/
    docker exec ps10-backend python -m app.core.seed
    ```
 
-4. **(Optional) Generate V2 synthetic dataset and train LightGBM V2 locally:**
-   > Generated `.csv` datasets (`data/v2/`) and model binaries (`artifacts/models_v2/*.txt`, `*.joblib`) are excluded from Git. Without local binaries, the backend safely runs in historical baseline fallback mode. To enable LightGBM V2 locally:
+4. **Verify LightGBM V2 runtime readiness (no retraining required):**
+   > The trained LightGBM V2 native booster and schemas (`artifacts/models_v2/lgbm_eta_model.txt`, `metadata.json`, `feature_schema.json`, `segment_statistics.json`, `uncertainty_ranges.json`) are included in the repository and mounted read-only into `ps10-backend` and `ps10-celery-worker`.
+   ```bash
+   curl http://127.0.0.1:8000/api/v1/health/ready
+   ```
+   Confirm `"ml_model": {"status": "up", "detail": "v2.0.0-e1.1"}`.
+
+   *(Optional)* To register `ModelVersion` and `SegmentStatistic` rows in PostgreSQL from a local Python venv (or retrain from scratch):
    ```bash
    python -m venv backend/.venv
    # Activate backend/.venv, install backend/requirements.txt, then:
-   python -m ml_training.run_pipeline_v2
-   docker compose restart backend celery-worker
+   python -m ml_training.training.register_artifacts --artifacts-dir artifacts/models_v2 --reports-dir reports/ml_v2
+   # Or full offline dataset generation + V2 retraining:
+   # python -m ml_training.run_pipeline_v2
    ```
 
 5. **Access URLs:**

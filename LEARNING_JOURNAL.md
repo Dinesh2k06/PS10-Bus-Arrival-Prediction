@@ -98,3 +98,9 @@
 - **Root Cause**: Early-return branches in `ParentArrivalCard.tsx` (`tripCancelled`, `tripCompleted`, `!hasActiveTrip`, `ARRIVED_CONFIRMED`) still used light-only tinted backgrounds (`bg-emerald-50/60`, `bg-red-50/50`) and `#0F172A`/`#64748B` text without `dark:` overrides, causing dark text on light-tinted or dark cards.
 - **Fixes**: Added full `dark:` surface, border, primary (`#F1F5F9`), secondary (`#CBD5E1`), and muted (`#94A3B8`) classes to all `ParentArrivalCard.tsx` branches, plus remaining light-only elements in `parent/page.tsx`, `admin/page.tsx`, `page.tsx`, and `SmartJourneyView.tsx`.
 - **Verification**: 49/49 backend tests + 5/5 ML tests = 54/54 passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.
+
+
+## Stage E3.4.3 – Live Map Route Progress Visualization Correction (December 22, 2026)
+- **Root Cause**: `splitPolylineAtPosition` in `LiveBusMap.tsx` selected the nearest route *vertex* (`bestIdx`) instead of projecting onto the nearest route *segment*. On long Depot → Stop 1 segments (`5.48–14.87 km`), passing the midpoint snapped `bestIdx` to Stop 1, colouring the entire Depot → Stop 1 segment grey (`#64748B`) and skipping Stop 1 in the blue remaining polyline.
+- **Fix**: Extracted segment-level orthogonal projection and monotonic route splitting into `frontend/src/lib/route-progress.ts`, wired it into `LiveBusMap.tsx` with `#94A3B8` dashed travelled / `#2563EB` solid untravelled polylines, out-of-order GPS timestamp filtering, and completed-trip handling.
+- **Verification**: 50/50 backend tests + 5/5 ML tests + 6/6 frontend `route-progress` unit tests passed; `tsc --noEmit`, `npm run lint` (0 warnings/errors), Docker `next build`, and all 6 Docker services verified.

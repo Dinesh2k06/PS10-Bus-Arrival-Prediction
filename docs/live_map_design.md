@@ -16,7 +16,7 @@ Both the Parent Live Map (`frontend/src/components/LiveBusMap.tsx`) and Admin Fl
 - **Destination**: School (`SCHOOL` icon) for morning trips; final drop-off stop for evening trips.
 - **Passenger Stops**: Highlighted star badge for the parent's assigned stop, green check for `ARRIVED_CONFIRMED`, amber warning for `PASSED_UNCONFIRMED`, and blue/slate for `APPROACHING`/`UPCOMING`.
 - **Landmarks**: Compact flag icon positioned along the route polyline via `distance_along_route_m` interpolation.
-- **Polylines**: Travelled portion rendered in dashed muted slate (`#64748B`); remaining portion rendered in solid `#2563EB`.
+- **Polylines (`frontend/src/lib/route-progress.ts`)**: Route geometry is orthogonally projected onto each ordered segment (`[Depot, Stop1..5, School]` for morning, `[School, Drop-offs]` for evening) at the bus's animated verified GPS position with monotonic progress tracking (`maxProgressMRef`) and out-of-order observation filtering (`lastObsMsRef`). Travelled portion renders in dashed grey (`#94A3B8`); untravelled portion renders in solid blue (`#2563EB`). When GPS is stale/disconnected, both marker and split boundary freeze at the last verified position; completed trips render 100% travelled.
 
 ## Controls & Dark Mode
 - Map info bar (`bus_code`, `route_name`, GPS freshness, remaining distance, `Simulated Route` badge), collapsible Legend, `Recenter on Bus`, `Fit Route` / `Fit Fleet`, and `Expand / Collapse` height toggle.

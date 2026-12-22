@@ -26,6 +26,7 @@ import {
   type BusMarkerState,
   type StopVisualStatus,
 } from "@/lib/map-icons";
+import { splitPolylineWithMonotonicProgress } from "@/lib/route-progress";
 import type {
   JourneyPointItem,
   LatestGpsSnapshot,
@@ -78,32 +79,6 @@ function MapController({
   }, [expanded, map]);
 
   return null;
-}
-
-function splitPolylineAtPosition(
-  points: [number, number][],
-  pos: [number, number] | null
-): { travelled: [number, number][]; remaining: [number, number][] } {
-  if (points.length < 2 || !pos) {
-    return { travelled: [], remaining: points };
-  }
-  let bestIdx = 0;
-  let bestDist = Infinity;
-  for (let i = 0; i < points.length; i++) {
-    const dLat = points[i][0] - pos[0];
-    const dLon = points[i][1] - pos[1];
-    const d = dLat * dLat + dLon * dLon;
-    if (d < bestDist) {
-      bestDist = d;
-      bestIdx = i;
-    }
-  }
-  const travelled = [...points.slice(0, bestIdx + 1), pos];
-  const remaining = [pos, ...points.slice(bestIdx + 1)];
-  return {
-    travelled: travelled.length >= 2 ? travelled : [],
-    remaining: remaining.length >= 2 ? remaining : points,
-  };
 }
 
 function mapStopStatus(raw?: string): StopVisualStatus {
@@ -195,10 +170,34 @@ export default function LiveBusMap({
   const animPosRef = useRef<[number, number] | null>(targetPos);
   const rafRef = useRef<number | null>(null);
 
+  const maxProgressMRef = useRef<number>(0);
+  const lastObsMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    maxProgressMRef.current = 0;
+    lastObsMsRef.current = 0;
+  }, [context.trip_id]);
+
+  const obsMs = latestGps?.recorded_at
+    ? new Date(latestGps.recorded_at).getTime()
+    : 0;
+  const isOutOfOrderObs =
+    obsMs > 0 && lastObsMsRef.current > 0 && obsMs < lastObsMsRef.current;
+
+  useEffect(() => {
+    if (obsMs > lastObsMsRef.current) {
+      lastObsMsRef.current = obsMs;
+    }
+  }, [obsMs]);
+
   useEffect(() => {
     if (!targetPos) {
       animPosRef.current = null;
       setAnimPos(null);
+      return;
+    }
+
+    if (isOutOfOrderObs) {
       return;
     }
 
@@ -258,10 +257,18 @@ export default function LiveBusMap({
       ? polylinePositions[polylinePositions.length - 1]
       : null;
 
-  const { travelled, remaining } = useMemo(
-    () => splitPolylineAtPosition(polylinePositions, animPos),
-    [polylinePositions, animPos]
-  );
+  const { travelled, remaining } = useMemo(() => {
+    const res = splitPolylineWithMonotonicProgress({
+      points: polylinePositions,
+      pos: animPos,
+      previousMaxProgressM: maxProgressMRef.current,
+      isCompleted: context.status === "COMPLETED",
+    });
+    if (res.progressM > maxProgressMRef.current) {
+      maxProgressMRef.current = res.progressM;
+    }
+    return res;
+  }, [polylinePositions, animPos, context.status]);
 
   const landmarks = useMemo(
     () =>
@@ -451,7 +458,7 @@ export default function LiveBusMap({
             Stale GPS
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#64748B]" /> Travelled
+            <span className="h-2.5 w-2.5 rounded-full bg-[#94A3B8]" /> Travelled
             / Landmark
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -495,9 +502,9 @@ export default function LiveBusMap({
             <Polyline
               positions={travelled}
               pathOptions={{
-                color: "#64748B",
+                color: "#94A3B8",
                 weight: 4,
-                opacity: 0.65,
+                opacity: 0.85,
                 dashArray: "6 6",
               }}
             />

@@ -1,7 +1,10 @@
 # Environment & Secrets
 .env
+.env.prod
 .env.local
 .env.*.local
+infrastructure/nginx/certs/
+infrastructure/nginx/certbot/
 
 # Python
 __pycache__/

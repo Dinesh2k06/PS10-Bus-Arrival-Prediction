@@ -173,6 +173,7 @@ PS10-BusArrival/
 - [docs/architecture.md](docs/architecture.md) · [docs/database_schema.md](docs/database_schema.md) · [docs/api_contract.md](docs/api_contract.md) · [docs/security.md](docs/security.md)
 - [docs/ml_pipeline.md](docs/ml_pipeline.md) · [docs/model_evaluation.md](docs/model_evaluation.md) · [docs/schedule_calibration.md](docs/schedule_calibration.md) · [docs/schedule_ml_compatibility.md](docs/schedule_ml_compatibility.md)
 - [docs/gps_recovery_reconciliation.md](docs/gps_recovery_reconciliation.md) · [docs/stop_lifecycle.md](docs/stop_lifecycle.md) · [docs/intelligent_journey_notifications.md](docs/intelligent_journey_notifications.md) · [docs/e3_3_verification.md](docs/e3_3_verification.md)
+- [docs/deployment/cloud_readiness_audit.md](docs/deployment/cloud_readiness_audit.md) · [docs/deployment/repository_audit.md](docs/deployment/repository_audit.md) · [docs/deployment/production_verification.md](docs/deployment/production_verification.md) · [docs/deployment/deployment_checklist.md](docs/deployment/deployment_checklist.md)
 
 
 ## Stage E3.4 – PS10 Transit Frontend & UX Transformation

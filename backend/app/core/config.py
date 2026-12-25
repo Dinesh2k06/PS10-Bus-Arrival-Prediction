@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     GPS_ARRIVAL_MAX_SPEED_KMH: float = 5.0
     DELAY_THRESHOLD_SECONDS: int = 300
     ML_ARTIFACTS_DIR: str = "/app/artifacts/models_v2"
+    ENABLE_EMBEDDED_WORKER: bool = False
+    EMBEDDED_WORKER_INTERVAL_SECONDS: int = 10
 
     # E3.3: Intelligent Journey Notification Thresholds
     NOTIFICATION_GET_READY_MINUTES: int = 10
@@ -107,6 +109,10 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_database_uri(self) -> str:
         if self.DATABASE_URL:
+            if self.DATABASE_URL.startswith("postgres://"):
+                return "postgresql+psycopg2://" + self.DATABASE_URL[len("postgres://") :]
+            if self.DATABASE_URL.startswith("postgresql://"):
+                return "postgresql+psycopg2://" + self.DATABASE_URL[len("postgresql://") :]
             return self.DATABASE_URL
         if not self.POSTGRES_USER or not self.POSTGRES_PASSWORD:
             return ""

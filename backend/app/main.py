@@ -11,6 +11,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.ml.runtime_service import runtime_ml_service
 from app.simulator.runner import sim_runner
+from app.workers.embedded import embedded_worker
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -26,7 +27,9 @@ async def lifespan(_app: FastAPI):
         except Exception as exc:
             logger.warning("Could not activate model version in DB: %s", exc)
     sim_runner.start()
+    embedded_worker.start()
     yield
+    await embedded_worker.stop()
     await sim_runner.stop()
     logger.info("Shutting down %s", settings.PROJECT_NAME)
 

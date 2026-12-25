@@ -1,0 +1,25 @@
+# Render Free-Tier Dockerfile (Build Context: repository root `.`)
+# Includes FastAPI backend + all 5 pretrained LightGBM V2 runtime artifacts.
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    ML_ARTIFACTS_DIR=/app/artifacts/models_v2
+
+WORKDIR /app
+
+# libgomp1 is required by LightGBM runtime inference
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY backend/ ./
+COPY artifacts/models_v2/ ./artifacts/models_v2/
+COPY reports/ml_v2/evaluation_report.json ./reports/ml_v2/evaluation_report.json
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

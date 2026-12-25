@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -347,10 +347,10 @@ def list_admin_trips(
             schedule_id=t.schedule_id,
             schedule_code=sched_map[t.schedule_id].schedule_code if t.schedule_id in sched_map else "—",
             shift=sched_map[t.schedule_id].shift if t.schedule_id in sched_map else ShiftType.MORNING,
-            operating_date=t.operating_date,
+            operating_date=t.service_date,
             status=t.status,
             simulation_mode=t.simulation_mode,
-            actual_departure_at=t.actual_departure_at,
+            actual_departure_at=t.started_at or t.effective_departure_at,
             completed_at=t.completed_at,
             created_at=t.created_at,
         )
@@ -673,15 +673,12 @@ def get_runtime_ai_monitoring(
                 EtaPrediction.trip_id == trip_id,
                 EtaPrediction.target_stop_id == stop_id,
                 EtaPrediction.predicted_arrival.is_not(None),
-                EtaPrediction.prediction_timestamp <= actual_at,
+                EtaPrediction.prediction_timestamp <= actual_at - timedelta(seconds=60),
             )
             .order_by(EtaPrediction.prediction_timestamp.desc())
             .limit(1)
         )
         if pred is None or pred.predicted_arrival is None:
-            continue
-        horizon_sec = (actual_at - pred.prediction_timestamp).total_seconds()
-        if horizon_sec < 60.0:
             continue
         err_min = (pred.predicted_arrival - actual_at).total_seconds() / 60.0
         abs_errors_min.append(abs(err_min))

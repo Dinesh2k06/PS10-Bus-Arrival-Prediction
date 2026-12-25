@@ -526,7 +526,7 @@ export default function LiveBusMap({
                       ? "Central Bus Depot (Synthetic)"
                       : "Greenfield Synthetic Public School"}
                   </p>
-                  <p className="text-slate-500">Journey Origin</p>
+                  <p className="text-slate-500 dark:text-[#94A3B8]">Journey Origin</p>
                 </div>
               </Popup>
             </Marker>
@@ -541,7 +541,7 @@ export default function LiveBusMap({
                       ? "Greenfield Synthetic Public School"
                       : "Final Drop-off Terminal"}
                   </p>
-                  <p className="text-slate-500">Destination</p>
+                  <p className="text-slate-500 dark:text-[#94A3B8]">Destination</p>
                 </div>
               </Popup>
             </Marker>
@@ -556,7 +556,7 @@ export default function LiveBusMap({
               <Popup>
                 <div className="text-xs">
                   <p className="font-semibold">{lm.display_name}</p>
-                  <p className="text-slate-500">
+                  <p className="text-slate-500 dark:text-[#94A3B8]">
                     Intermediate Landmark ·{" "}
                     {(lm.distance_along_route_m / 1000).toFixed(2)} km
                   </p>

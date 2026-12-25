@@ -806,3 +806,97 @@ def admin_schedule_calibration_audits(
     db: Session = Depends(get_db),
 ) -> list[ScheduleCalibrationAuditOut]:
     return list_schedule_calibration_audits(db, current_user.school_id)
+
+
+@router.get(
+    "/system-health",
+    summary="Admin-only verified system health diagnostics",
+)
+def admin_system_health(
+    current_user: User = Depends(require_admin),
+) -> dict[str, object]:
+    from datetime import datetime, timezone
+    from app.core.config import settings
+    from app.core.database import check_postgres_connection
+    from app.core.redis_client import check_redis_connection
+    from app.ml.runtime_service import runtime_ml_service
+    from app.simulator.runner import sim_runner
+    from app.workers.embedded import embedded_worker
+
+    pg_ok, _ = check_postgres_connection()
+    redis_ok, _ = check_redis_connection()
+
+    sim_running = bool(
+        getattr(sim_runner, "_task", None) is not None and not sim_runner._task.done()
+    )
+
+    if settings.ENABLE_EMBEDDED_WORKER:
+        emb_running = bool(
+            getattr(embedded_worker, "_task", None) is not None
+            and not embedded_worker._task.done()
+        )
+        worker_status = "Healthy" if emb_running else "Unavailable"
+        worker_detail = "Embedded in-process worker active" if emb_running else "Embedded worker stopped"
+    elif not redis_ok:
+        worker_status = "Unknown"
+        worker_detail = "Cannot probe Celery worker without Redis"
+    else:
+        try:
+            from app.workers.celery_app import celery_app
+
+            replies = celery_app.control.ping(timeout=1.0)
+            if replies:
+                worker_status = "Healthy"
+                worker_detail = f"{len(replies)} Celery worker(s) responding"
+            else:
+                worker_status = "Degraded"
+                worker_detail = "No Celery worker ping reply"
+        except Exception:
+            worker_status = "Unknown"
+            worker_detail = "Worker status probe unavailable"
+
+    return {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "services": [
+            {
+                "key": "backend_api",
+                "label": "Backend API",
+                "status": "Healthy",
+                "detail": f"FastAPI {settings.PROJECT_VERSION} ({settings.ENVIRONMENT})",
+            },
+            {
+                "key": "postgres",
+                "label": "PostgreSQL Database",
+                "status": "Healthy" if pg_ok else "Unavailable",
+                "detail": "Connected" if pg_ok else "Connection check failed",
+            },
+            {
+                "key": "redis",
+                "label": "Redis Connectivity",
+                "status": "Healthy" if redis_ok else "Unavailable",
+                "detail": "Connected" if redis_ok else "Connection check failed",
+            },
+            {
+                "key": "ai_model",
+                "label": "AI Model Readiness",
+                "status": "Healthy" if runtime_ml_service.is_ready else "Degraded",
+                "detail": (
+                    f"LightGBM {runtime_ml_service.model_version}"
+                    if runtime_ml_service.is_ready
+                    else "Historical baseline fallback"
+                ),
+            },
+            {
+                "key": "gps_simulator",
+                "label": "GPS Simulator",
+                "status": "Healthy" if sim_running else "Unavailable",
+                "detail": "10s tick loop active" if sim_running else "Simulator loop stopped",
+            },
+            {
+                "key": "background_worker",
+                "label": "Background Worker",
+                "status": worker_status,
+                "detail": worker_detail,
+            },
+        ],
+    }

@@ -36,6 +36,7 @@ import {
   type AdminEtaOverview,
   type AdminRouteDetail,
   type AdminScheduleDetail,
+  type AdminSystemHealthResponse,
   type AdminTripHistoryItem,
   type DeletionRequestItem,
   type FleetOverviewResponse,
@@ -140,6 +141,12 @@ export default function AdminPage() {
           : `/api/v1/admin/trips?status_filter=${tripStatusFilter}&limit=100`
       ),
     enabled: isAdmin && activeSection === "trips",
+  });
+
+  const systemHealthQuery = useQuery({
+    queryKey: ["admin", "system-health"],
+    queryFn: () => apiFetch<AdminSystemHealthResponse>("/api/v1/admin/system-health"),
+    enabled: isAdmin && activeSection === "ai",
   });
 
   const routesDetailQuery = useQuery({
@@ -357,12 +364,14 @@ export default function AdminPage() {
   }
 
   const kpis = fleetQuery.data?.kpis;
-  const v2Eval = offlineAiQuery.data?.v2_evaluation as
-    | Record<string, Record<string, number>>
-    | undefined;
-  const v1Eval = offlineAiQuery.data?.v1_evaluation as
-    | Record<string, Record<string, number>>
-    | undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const v2Eval = offlineAiQuery.data?.v2_evaluation as Record<string, any> | undefined;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const v1Eval = offlineAiQuery.data?.v1_evaluation as Record<string, any> | undefined;
+  const v2OverallLgbm = v2Eval?.overall?.lgbm as Record<string, number> | undefined;
+  const v2OverallBaseline = v2Eval?.overall?.baseline as Record<string, number> | undefined;
+  const v2GainPct = v2Eval?.overall?.mae_improvement_pct as number | undefined;
+  const v1OverallLgbm = v1Eval?.overall?.lgbm as Record<string, number> | undefined;
 
   return (
     <AdminAppShell
@@ -560,7 +569,7 @@ export default function AdminPage() {
                                 +{b.delay_minutes.toFixed(1)}m
                               </StatusBadge>
                             ) : (
-                              <span className="text-slate-500">On time</span>
+                              <span className="text-slate-500 dark:text-[#94A3B8]">On time</span>
                             )}
                           </td>
                         </tr>
@@ -618,7 +627,7 @@ export default function AdminPage() {
                     )}
                   </div>
                 ) : (
-                  <p className="mt-3 text-xs text-slate-500">
+                  <p className="mt-3 text-xs text-slate-500 dark:text-[#94A3B8]">
                     Select a bus from the map or table.
                   </p>
                 )}
@@ -654,6 +663,27 @@ export default function AdminPage() {
             </select>
           </div>
           <div className="overflow-x-auto">
+            {tripsQuery.isLoading ? (
+              <div className="p-4">
+                <SkeletonBlock className="h-48 w-full" />
+              </div>
+            ) : tripsQuery.isError ? (
+              <div className="p-4">
+                <ErrorBanner
+                  message="Unable to load trip history."
+                  retryLabel="Retry"
+                  onRetry={() => void tripsQuery.refetch()}
+                />
+              </div>
+            ) : (tripsQuery.data ?? []).length === 0 ? (
+              <div className="p-4">
+                <EmptyState
+                  icon={<Clock className="h-5 w-5" aria-hidden="true" />}
+                  title="No trips found"
+                  description="No trips match the selected status filter yet."
+                />
+              </div>
+            ) : (
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 dark:bg-[#18263B] dark:text-[#94A3B8]">
                 <tr>
@@ -727,6 +757,7 @@ export default function AdminPage() {
                 ))}
               </tbody>
             </table>
+            )}
           </div>
         </Card>
       )}
@@ -784,7 +815,7 @@ export default function AdminPage() {
                     Stops ({r.stops.length}):{" "}
                     {r.stops.map((s) => s.name).join(" → ")}
                   </p>
-                  <p className="mt-1 text-slate-500">
+                  <p className="mt-1 text-slate-500 dark:text-[#94A3B8]">
                     Landmarks ({r.landmarks.length}):{" "}
                     {r.landmarks.map((l) => l.name).join(", ") || "None"}
                   </p>
@@ -1161,6 +1192,87 @@ export default function AdminPage() {
       {/* SECTION 5: AI & MODEL MONITOR */}
       {activeSection === "ai" && (
         <div className="space-y-6">
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                  System Health Diagnostics (Admin Only)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {systemHealthQuery.data?.checked_at
+                    ? `Last checked: ${fmtIstTime(systemHealthQuery.data.checked_at)} IST`
+                    : "Checking service availability..."}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={systemHealthQuery.isFetching}
+                onClick={() => void systemHealthQuery.refetch()}
+              >
+                <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                {systemHealthQuery.isFetching ? "Refreshing..." : "Refresh"}
+              </Button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-[#29384D] dark:bg-[#18263B]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                    Frontend Availability
+                  </span>
+                  <StatusBadge tone="success">Healthy</StatusBadge>
+                </div>
+                <p className="mt-1 text-slate-500 dark:text-[#94A3B8]">
+                  RouteNexa App Router active
+                </p>
+              </div>
+
+              {systemHealthQuery.isError ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs sm:col-span-2 lg:col-span-3 dark:border-red-800/60 dark:bg-red-950/40">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-red-900 dark:text-red-300">
+                      Backend API &amp; Dependencies
+                    </span>
+                    <StatusBadge tone="error">Unavailable</StatusBadge>
+                  </div>
+                  <p className="mt-1 text-red-700 dark:text-red-400">
+                    Unable to retrieve verified backend system health status.
+                  </p>
+                </div>
+              ) : (
+                (systemHealthQuery.data?.services ?? []).map((svc) => (
+                  <div
+                    key={svc.key}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs dark:border-[#29384D] dark:bg-[#18263B]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                        {svc.label}
+                      </span>
+                      <StatusBadge
+                        tone={
+                          svc.status === "Healthy"
+                            ? "success"
+                            : svc.status === "Degraded"
+                              ? "warning"
+                              : svc.status === "Unavailable"
+                                ? "error"
+                                : "neutral"
+                        }
+                      >
+                        {svc.status}
+                      </StatusBadge>
+                    </div>
+                    <p className="mt-1 text-slate-500 dark:text-[#94A3B8]">
+                      {svc.detail}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card className="p-4">
               <div className="flex items-center gap-2">
@@ -1173,34 +1285,45 @@ export default function AdminPage() {
                 {offlineAiQuery.data?.source_note}
               </p>
 
-              {v2Eval?.lightgbm && v2Eval?.baseline && (
+              {offlineAiQuery.isLoading ? (
+                <SkeletonBlock className="mt-4 h-24 w-full" />
+              ) : offlineAiQuery.isError ? (
+                <div className="mt-4">
+                  <ErrorBanner
+                    message="Unable to load offline model evaluation artifacts."
+                    retryLabel="Retry"
+                    onRetry={() => void offlineAiQuery.refetch()}
+                  />
+                </div>
+              ) : v2OverallLgbm && v2OverallBaseline ? (
                 <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#29384D] dark:bg-[#18263B]">
                     <p className="text-slate-500 dark:text-[#94A3B8]">Active V2 LightGBM MAE</p>
                     <p className="mt-1 text-xl font-bold text-[#163D91] dark:text-[#60A5FA]">
-                      {Number(v2Eval.lightgbm.mae_minutes).toFixed(2)} min
+                      {Number(v2OverallLgbm.mae_min).toFixed(2)} min
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                      Baseline: {Number(v2Eval.baseline.mae_minutes).toFixed(2)}{" "}
+                      Baseline: {Number(v2OverallBaseline.mae_min).toFixed(2)}{" "}
                       min (
-                      {Number(
-                        v2Eval.comparison?.mae_improvement_pct ?? 0
-                      ).toFixed(2)}
-                      % gain)
+                      {Number(v2GainPct ?? 0).toFixed(2)}% gain)
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#29384D] dark:bg-[#18263B]">
                     <p className="text-slate-500 dark:text-[#94A3B8]">Preserved V1 LightGBM MAE</p>
                     <p className="mt-1 text-xl font-bold text-slate-800 dark:text-[#F1F5F9]">
-                      {v1Eval?.lightgbm
-                        ? `${Number(v1Eval.lightgbm.mae_minutes).toFixed(2)} min`
-                        : "5.60 min"}
+                      {v1OverallLgbm
+                        ? `${Number(v1OverallLgbm.mae_min).toFixed(2)} min`
+                        : "Unavailable"}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                       Archived pre-depot route configuration
                     </p>
                   </div>
                 </div>
+              ) : (
+                <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#94A3B8]">
+                  Offline evaluation summary is currently unavailable.
+                </p>
               )}
             </Card>
 
@@ -1249,16 +1372,25 @@ export default function AdminPage() {
                       </p>
                     </div>
                   ) : (
-                    <ErrorBanner
-                      message={`Insufficient runtime sample size: collected ${runtimeAiQuery.data.evaluated_pairs} of ${runtimeAiQuery.data.minimum_sample_threshold} verified stop-prediction pairs required to compute runtime MAE without distortion.`}
-                    />
+                    <div
+                      role="status"
+                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#CBD5E1]"
+                    >
+                      <p className="font-medium">
+                        Insufficient runtime sample size: collected{" "}
+                        {runtimeAiQuery.data.evaluated_pairs} of{" "}
+                        {runtimeAiQuery.data.minimum_sample_threshold} verified
+                        stop-prediction pairs (&ge; 60s horizon) required to
+                        compute runtime MAE without distortion.
+                      </p>
+                    </div>
                   )}
                 </div>
               )}
             </Card>
           </div>
 
-          {v2Eval?.lightgbm && v2Eval?.baseline && (
+          {v2OverallLgbm && v2OverallBaseline && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <HorizontalComparisonChart
                 title="V2 Error Metrics: Baseline vs LightGBM"
@@ -1266,23 +1398,23 @@ export default function AdminPage() {
                 items={[
                   {
                     label: "Mean Absolute Error (MAE)",
-                    baseline: Number(v2Eval.baseline.mae_minutes),
-                    model: Number(v2Eval.lightgbm.mae_minutes),
+                    baseline: Number(v2OverallBaseline.mae_min),
+                    model: Number(v2OverallLgbm.mae_min),
                   },
                   {
                     label: "Root Mean Squared Error (RMSE)",
-                    baseline: Number(v2Eval.baseline.rmse_minutes),
-                    model: Number(v2Eval.lightgbm.rmse_minutes),
+                    baseline: Number(v2OverallBaseline.rmse_min),
+                    model: Number(v2OverallLgbm.rmse_min),
                   },
                   {
                     label: "Median Absolute Error",
-                    baseline: Number(v2Eval.baseline.median_ae_minutes),
-                    model: Number(v2Eval.lightgbm.median_ae_minutes),
+                    baseline: Number(v2OverallBaseline.median_ae_min),
+                    model: Number(v2OverallLgbm.median_ae_min),
                   },
                   {
                     label: "P90 Absolute Error",
-                    baseline: Number(v2Eval.baseline.p90_ae_minutes),
-                    model: Number(v2Eval.lightgbm.p90_ae_minutes),
+                    baseline: Number(v2OverallBaseline.p90_ae_min),
+                    model: Number(v2OverallLgbm.p90_ae_min),
                   },
                 ]}
               />
@@ -1290,27 +1422,27 @@ export default function AdminPage() {
                 title="V2 LightGBM Performance by Slice"
                 subtitle="Near-stop accuracy and directional MAE (minutes)"
                 items={[
-                  ...(v2Eval.near_stop_le_3km
+                  ...(v2Eval?.by_distance?.short_le_3000m?.lgbm
                     ? [
                         {
                           label: "Near-Stop (<= 3 km)",
-                          model: Number(v2Eval.near_stop_le_3km.mae_minutes ?? v2Eval.near_stop_le_3km.lgbm_mae_minutes ?? 1.74),
+                          model: Number(v2Eval.by_distance.short_le_3000m.lgbm.mae_min),
                         },
                       ]
                     : []),
-                  ...(v2Eval.morning
+                  ...(v2Eval?.by_direction?.MORNING?.lgbm
                     ? [
                         {
                           label: "Morning Pickup",
-                          model: Number(v2Eval.morning.mae_minutes ?? v2Eval.morning.lgbm_mae_minutes ?? 0),
+                          model: Number(v2Eval.by_direction.MORNING.lgbm.mae_min),
                         },
                       ]
                     : []),
-                  ...(v2Eval.evening
+                  ...(v2Eval?.by_direction?.EVENING?.lgbm
                     ? [
                         {
                           label: "Evening Drop-off",
-                          model: Number(v2Eval.evening.mae_minutes ?? v2Eval.evening.lgbm_mae_minutes ?? 0),
+                          model: Number(v2Eval.by_direction.EVENING.lgbm.mae_min),
                         },
                       ]
                     : []),
@@ -1326,55 +1458,71 @@ export default function AdminPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card className="p-4">
             <div className="flex items-center gap-2">
-              <BellRing className="h-4 w-4 text-[#2563EB]" />
-              <h2 className="text-sm font-semibold text-slate-900">
+              <BellRing className="h-4 w-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Recent Logical Events
               </h2>
             </div>
             <div className="mt-3 space-y-2 text-xs">
-              {(etaOverviewQuery.data?.recent_events ?? []).map((ev) => (
-                <div
-                  key={ev.id}
-                  className="rounded-lg border border-slate-200 p-2.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">
-                      {ev.event_type}
-                    </span>
-                    <span className="text-slate-500">
-                      {fmtIstTime(ev.event_timestamp)} IST
-                    </span>
+              {(etaOverviewQuery.data?.recent_events ?? []).length === 0 ? (
+                <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-600 dark:border-[#29384D] dark:bg-[#18263B] dark:text-[#94A3B8]">
+                  No recent logical events recorded yet.
+                </p>
+              ) : (
+                (etaOverviewQuery.data?.recent_events ?? []).map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 dark:border-[#29384D] dark:bg-[#18263B]/70"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-[#F1F5F9]">
+                        {ev.event_type}
+                      </span>
+                      <span className="text-slate-500 dark:text-[#94A3B8]">
+                        {fmtIstTime(ev.event_timestamp)} IST
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-[#CBD5E1]">
+                      Logical ID: {ev.logical_event_id}
+                    </p>
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    Logical ID: {ev.logical_event_id}
-                  </p>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </Card>
 
           <Card className="p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F1F5F9]">
                 Transactional Outbox
               </h2>
-              <div className="flex gap-2 text-xs">
+              <div className="flex flex-wrap gap-2 text-xs">
                 {Object.entries(
                   etaOverviewQuery.data?.outbox_counts ?? {}
-                ).map(([k, v]) => (
-                  <StatusBadge
-                    key={k}
-                    tone={
-                      k === "SENT"
-                        ? "success"
-                        : k === "FAILED"
+                ).map(([k, v]) => {
+                  const upper = k.toUpperCase();
+                  const tone =
+                    upper === "DELIVERED" || upper === "SENT"
+                      ? "success"
+                      : upper === "FAILED"
                         ? "error"
-                        : "warning"
-                    }
-                  >
-                    {k}: {v}
-                  </StatusBadge>
-                ))}
+                        : upper === "RETRYING"
+                          ? "warning"
+                          : "primary";
+                  return (
+                    <StatusBadge
+                      key={k}
+                      tone={tone}
+                      icon={
+                        tone === "success" ? (
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        ) : undefined
+                      }
+                    >
+                      {k}: {v}
+                    </StatusBadge>
+                  );
+                })}
               </div>
             </div>
 

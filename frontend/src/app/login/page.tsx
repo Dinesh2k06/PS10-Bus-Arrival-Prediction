@@ -23,6 +23,7 @@ import { Button, Card, ErrorBanner, SkeletonBlock } from "@/components/ui";
 import {
   ApiError,
   apiFetch,
+  hasSessionCookieHint,
   type AuthStatus,
   type UserProfile,
 } from "@/lib/api-client";
@@ -41,6 +42,10 @@ export default function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!hasSessionCookieHint()) {
+      setCheckingSession(false);
+      return;
+    }
     let active = true;
     apiFetch<UserProfile>("/api/v1/auth/me")
       .then((user) => {
@@ -108,8 +113,18 @@ export default function LoginPage() {
           className="hidden lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:bg-[#163D91] lg:p-10 lg:text-white lg:shadow-lg"
         >
           <div className="space-y-6">
-            <Ps10Logo inverted showTagline />
-            <div className="space-y-3 pt-4">
+            <div className="inline-flex items-center gap-4">
+              <div className="overflow-hidden rounded-2xl bg-[#081121] p-1.5 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/branding/routenexa-logo.png"
+                  alt="RouteNexa"
+                  className="h-14 w-14 object-contain"
+                />
+              </div>
+              <Ps10Logo inverted showTagline />
+            </div>
+            <div className="space-y-3 pt-2">
               <p className="text-xs font-semibold tracking-wider text-blue-200 uppercase">
                 Coimbatore Synthetic Academy · Prototype Environment
               </p>

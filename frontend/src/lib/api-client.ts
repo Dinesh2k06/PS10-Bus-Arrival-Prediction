@@ -255,8 +255,13 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match.split("=")[1]) : null;
 }
 
+export function hasSessionCookieHint(): boolean {
+  return Boolean(getCookie("ps10_csrf_token"));
+}
+
 async function performRefreshRequest(): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  if (!getCookie("ps10_csrf_token")) return false;
 
   const execute = async (): Promise<boolean> => {
     // Avoid redundant rotation if another browser tab refreshed within the last 2s
@@ -655,4 +660,22 @@ export interface ScheduleCalibrationApplyResponse {
   completed_trips_unaffected: number;
   audit_ids: string[];
   message: string;
+}
+
+export type SystemServiceHealthStatus =
+  | "Healthy"
+  | "Degraded"
+  | "Unavailable"
+  | "Unknown";
+
+export interface SystemServiceHealthItem {
+  key: string;
+  label: string;
+  status: SystemServiceHealthStatus;
+  detail: string;
+}
+
+export interface AdminSystemHealthResponse {
+  checked_at: string;
+  services: SystemServiceHealthItem[];
 }

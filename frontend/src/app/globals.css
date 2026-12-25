@@ -103,6 +103,34 @@
   animation: ps10-bus-halo 2.2s ease-in-out infinite;
 }
 
+@keyframes routenexa-splash-logo {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes routenexa-splash-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.routenexa-splash-logo {
+  animation: routenexa-splash-logo 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.routenexa-splash-bar {
+  animation: routenexa-splash-bar 1.3s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

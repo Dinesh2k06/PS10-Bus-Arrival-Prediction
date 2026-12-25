@@ -1,4 +1,4 @@
-# Stage D1 – Cloud Deployment Readiness Audit (PS10 Transit)
+# Stage D1 – Cloud Deployment Readiness Audit (RouteNexa / PS10 – Education)
 
 **Checkpoint:** `480a723` (synchronized with `origin/main`)  
 **Target Platform:** Ubuntu 24.04 LTS ARM64 (`VM.Standard.A1.Flex`, Oracle Cloud Always Free Tier, ₹0/month)  

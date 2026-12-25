@@ -221,7 +221,7 @@ export function AdminAppShell({
                 </span>
               </nav>
               <h1 className="text-base font-bold text-[#0F172A] md:text-lg dark:text-[#F1F5F9]">
-                PS10 Transit Control Centre
+                RouteNexa Control Centre
               </h1>
             </div>
           </div>

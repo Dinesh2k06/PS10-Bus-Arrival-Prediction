@@ -3,9 +3,17 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PS10 Transit – Parent Bus Arrival & Delay Prediction Portal",
+  title: "RouteNexa – Smarter Journeys. Safer Connections.",
   description:
-    "Smarter Journeys. Safer Connections. School bus live tracking, stop-specific arrival predictions, and intelligent journey notifications using synthetic data.",
+    "RouteNexa — Smarter Journeys. Safer Connections. AI-powered school bus live tracking, stop-specific arrival predictions, and intelligent journey notifications (PS10 – Education).",
+  openGraph: {
+    title: "RouteNexa – Smarter Journeys. Safer Connections.",
+    description:
+      "AI-powered school bus live tracking, stop-specific arrival predictions, and intelligent journey notifications.",
+    siteName: "RouteNexa",
+    url: "https://routenexa.vercel.app",
+    type: "website",
+  },
   icons: {
     icon: "/favicon.svg",
   },

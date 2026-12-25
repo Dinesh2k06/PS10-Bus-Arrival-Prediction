@@ -57,7 +57,7 @@ export function Ps10Logo({
               inverted ? "text-white" : "text-[#0F172A] dark:text-[#F1F5F9]"
             }`}
           >
-            PS10 Transit
+            RouteNexa
           </span>
           {showTagline && (
             <span

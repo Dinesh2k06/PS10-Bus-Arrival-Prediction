@@ -32,7 +32,7 @@ LOG_LEVEL=INFO
 API_V1_PREFIX=/api/v1
 DATABASE_URL=postgresql://ps10_runtime_user:replace_with_runtime_password@ep-example-pooler.us-west-2.aws.neon.tech/neondb?sslmode=require
 REDIS_URL=rediss://default:replace_with_upstash_token@example.upstash.io:6379
-CORS_ORIGINS=https://your-app.vercel.app
+CORS_ORIGINS=https://routenexa.vercel.app
 JWT_SECRET_KEY=replace_with_64_char_cryptographically_random_hex_secret
 JWT_ALGORITHM=HS256
 JWT_ISSUER=ps10-bus-portal
@@ -54,7 +54,7 @@ SEED_PARENT_PASSWORD=replace_with_strong_demo_parent_password
 ### Vercel Environment Variables
 ```env
 NEXT_PUBLIC_API_URL=
-BACKEND_PROXY_URL=https://your-render-service.onrender.com
+BACKEND_PROXY_URL=https://ps10-backend.onrender.com
 ```
 
 ---
@@ -106,7 +106,7 @@ Neon's project owner role (`neondb_owner`) owns tables and bypasses RLS by defau
 ## 5. Vercel Same-Origin Proxy, Auth, CSRF & SSE
 
 - `frontend/next.config.ts` rewrites `/api/:path*` to `${BACKEND_PROXY_URL}/api/:path*` when `BACKEND_PROXY_URL` is configured, while `NEXT_PUBLIC_API_URL=""` uses relative `/api/v1/...` URLs in `api-client.ts`.
-- **Auth & CSRF:** Requests stay same-origin on `https://your-app.vercel.app`, so `HttpOnly` JWT cookies (`COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`) and double-submit `X-CSRF-Token` work without third-party cookie blocking.
+- **Auth & CSRF:** Requests stay same-origin on `https://routenexa.vercel.app`, so `HttpOnly` JWT cookies (`COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`) and double-submit `X-CSRF-Token` work without third-party cookie blocking.
 - **SSE Reconnection:** Vercel serverless/edge rewrites close long-lived streams after ~60s–300s; the parent dashboard's `EventSource` reconnects automatically and fetches a fresh snapshot.
 
 ---

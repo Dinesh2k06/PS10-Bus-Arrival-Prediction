@@ -4,8 +4,8 @@ export const LOCALE_STORAGE_KEY = "ps10_locale";
 
 export const DICT = {
   en: {
-    appTitle: "PS10 Transit – Parent Bus Arrival & Delay Prediction Portal",
-    appShortName: "PS10 Transit",
+    appTitle: "RouteNexa – Smarter Journeys. Safer Connections.",
+    appShortName: "RouteNexa",
     schoolName: "Coimbatore Synthetic Academy",
     navHome: "Home",
     navJourney: "Journey",
@@ -95,8 +95,8 @@ export const DICT = {
     stopPassedOutageNote: "GPS signal was temporarily unavailable while the bus crossed your stop.",
   },
   ta: {
-    appTitle: "PS10 டிரான்சிட் – பள்ளிப் பேருந்து வருகை மற்றும் தாமத கணிப்பு தளம்",
-    appShortName: "PS10 டிரான்சிட்",
+    appTitle: "RouteNexa – பாதுகாப்பான மற்றும் துல்லியமான பள்ளிப் பேருந்து கண்காணிப்பு",
+    appShortName: "RouteNexa",
     schoolName: "கோயம்புத்தூர் சிந்தெடிக் அகாடமி",
     navHome: "முகப்பு",
     navJourney: "பயணம்",

@@ -1,8 +1,10 @@
-# Parent Bus Arrival & Delay Prediction Portal (PS10 – Education)
+# RouteNexa — Parent Bus Arrival & Delay Prediction Portal (PS10 – Education)
 
-An integrated full-stack web application providing school bus live tracking, stop-specific arrival predictions, intelligent journey lifecycle notifications, and historical segment-speed ETA fallback during GPS connectivity failures using synthetic data and simulated GPS sources.
+**Smarter Journeys. Safer Connections.**  
+An integrated AI-powered full-stack web application providing school bus live tracking, stop-specific arrival predictions, intelligent journey lifecycle notifications, and historical segment-speed ETA fallback during GPS connectivity failures using synthetic data and simulated GPS sources.
 
-> **Current Status:** Phase III – Core Development · **Stage E3.3 Complete** (`54/54` automated tests passing; Playwright E2E, Locust 20-bus load testing, and Nginx production configuration remain pending)
+> **Production Targets:** Frontend `https://routenexa.vercel.app` · Backend `https://ps10-backend.onrender.com`  
+> **Current Status:** Phase III – Core Development · **Stage E5.1 Rebranded to RouteNexa** (`61/61` automated tests passing; Playwright E2E, Locust 20-bus load testing, and Nginx VM configuration remain pending)
 
 ---
 
@@ -176,7 +178,7 @@ PS10-BusArrival/
 - [docs/deployment/cloud_readiness_audit.md](docs/deployment/cloud_readiness_audit.md) · [docs/deployment/repository_audit.md](docs/deployment/repository_audit.md) · [docs/deployment/production_verification.md](docs/deployment/production_verification.md) · [docs/deployment/deployment_checklist.md](docs/deployment/deployment_checklist.md)
 
 
-## Stage E3.4 – PS10 Transit Frontend & UX Transformation
-- **Design System & Themes**: Implemented 60-30-10 (`#F8FAFC`, `#163D91`, `#2563EB`) CSS variables, light/dark/system `ThemeProvider` without hydration flash, `ToastProvider`, `ConfirmationDialog`, `SearchInput`, and **PS10 Transit** vector branding (`Ps10Logo.tsx`, `favicon.svg`).
+## Stage E3.4 & E5.1 – RouteNexa Frontend & UX Transformation
+- **Design System & Themes**: Implemented 60-30-10 (`#F8FAFC`, `#163D91`, `#2563EB`) CSS variables, light/dark/system `ThemeProvider` without hydration flash, `ToastProvider`, `ConfirmationDialog`, `SearchInput`, and **RouteNexa** vector branding (`Ps10Logo.tsx`, `favicon.svg`).
 - **Parent & Admin UX**: Redesigned `/login` (desktop split + mobile), added notification type filter & date grouping (`Today`/`Earlier`), accessible SVG AI evaluation charts (`AiEvaluationCharts.tsx`), fleet search, and WCAG 2.2 AA focus/skip-link/reduced-motion support.
 - **Verification**: **54/54 automated tests passed** (49 backend + 5 ML); `tsc --noEmit`, `npm run lint` (0 warnings), Docker `next build`, and `/api/v1/health/ready` (`200 OK`) all passed.

@@ -180,7 +180,7 @@ export default function LoginPage() {
           <Card className="p-6 sm:p-8">
             <div className="mb-5">
               <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-                Sign in to PS10 Transit
+                Sign in to RouteNexa
               </h2>
               <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
                 Use your school-issued parent or administrator account.

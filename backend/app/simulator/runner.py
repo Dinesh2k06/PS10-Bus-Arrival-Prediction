@@ -8,7 +8,8 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.redis_client import get_redis_client
-from app.models import Trip, TripStatus
+from app.core.rls import clear_rls_context, set_school_rls_context
+from app.models import School, Trip, TripStatus
 from app.services.geo import compute_freshness
 from app.services.gps_cache import get_latest_gps_with_fallback, publish_trip_event
 from app.simulator.engine import sim_engine
@@ -26,6 +27,11 @@ class SimulatorRunner:
         self._instance_id = str(uuid.uuid4())
         self._task: asyncio.Task | None = None
         self._stop_event = asyncio.Event()
+        self.last_tick_at: datetime | None = None
+        self.last_successful_tick_at: datetime | None = None
+        self.last_successful_gps_ingest_at: datetime | None = None
+        self.consecutive_errors: int = 0
+        self.last_error: str | None = None
 
     def _acquire_or_renew_lock(self) -> bool:
         try:
@@ -63,42 +69,61 @@ class SimulatorRunner:
             pass
 
     def _sync_active_trips(self) -> None:
-        """Recover active trips into sim_engine after backend restart."""
+        """Recover active trips into sim_engine after backend restart (RLS-safe)."""
         if SessionLocal is None:
             return
         with SessionLocal() as db:
-            active_trips = db.scalars(
-                select(Trip).where(Trip.status == TripStatus.ACTIVE)
-            ).all()
-            active_bus_ids = {t.bus_id for t in active_trips}
+            school_ids = db.scalars(select(School.id)).all()
+            active_trips: list[Trip] = []
+            try:
+                for sid in school_ids:
+                    set_school_rls_context(db, sid)
+                    school_trips = db.scalars(
+                        select(Trip).where(
+                            Trip.school_id == sid,
+                            Trip.status == TripStatus.ACTIVE,
+                        )
+                    ).all()
+                    active_trips.extend(school_trips)
+                    for trip in school_trips:
+                        if sim_engine.get_state(trip.bus_id) is None:
+                            try:
+                                sim_engine.attach_active_trip(db, trip)
+                            except Exception as exc:
+                                logger.warning(
+                                    "Could not recover trip %s: %s", trip.id, exc
+                                )
+            finally:
+                clear_rls_context(db)
 
+            active_bus_ids = {t.bus_id for t in active_trips}
             for bus_id in [s.bus_id for s in sim_engine.list_states()]:
                 if bus_id not in active_bus_ids:
                     sim_engine.remove_bus(bus_id)
 
-            for trip in active_trips:
-                if sim_engine.get_state(trip.bus_id) is None:
-                    try:
-                        sim_engine.attach_active_trip(db, trip)
-                    except Exception as exc:
-                        logger.warning("Could not recover trip %s: %s", trip.id, exc)
-
     def _tick_once(self) -> None:
         if SessionLocal is None:
             return
-        self._sync_active_trips()
         now = datetime.now(timezone.utc)
+        self.last_tick_at = now
+        self._sync_active_trips()
+        tick_errors = 0
+        ingested_any = False
+
         with SessionLocal() as db:
             for state in list(sim_engine.list_states()):
                 if state.completed:
                     continue
                 try:
-                    sim_engine.step_bus_and_ingest(
+                    set_school_rls_context(db, state.school_id)
+                    result = sim_engine.step_bus_and_ingest(
                         db,
                         state.bus_id,
                         dt_seconds=settings.GPS_SIMULATION_INTERVAL_SECONDS,
                         now=now,
                     )
+                    if result is not None and result.status == "ACCEPTED":
+                        ingested_any = True
                     # Publish freshness update even when GPS is disconnected
                     if not state.gps_connected:
                         latest = get_latest_gps_with_fallback(state.trip_id, db)
@@ -118,9 +143,66 @@ class SimulatorRunner:
                             },
                         )
                 except Exception as exc:
+                    tick_errors += 1
+                    self.last_error = f"{type(exc).__name__}"
                     logger.warning(
                         "Simulator tick error for bus %s: %s", state.bus_id, exc
                     )
+                    try:
+                        db.rollback()
+                    except Exception:
+                        pass
+                finally:
+                    clear_rls_context(db)
+
+        if tick_errors > 0:
+            self.consecutive_errors += tick_errors
+        else:
+            self.consecutive_errors = 0
+            self.last_error = None
+            self.last_successful_tick_at = now
+            if ingested_any:
+                self.last_successful_gps_ingest_at = now
+
+    def get_diagnostics(self) -> dict[str, object]:
+        tick_loop_executing = bool(self._task is not None and not self._task.done())
+        active_trips = sum(1 for s in sim_engine.list_states() if not s.completed)
+
+        if not tick_loop_executing:
+            status = "Unavailable"
+            detail = "Simulator background loop is not running"
+        elif self.consecutive_errors > 0:
+            status = "Degraded"
+            detail = (
+                f"{self.consecutive_errors} recent tick error(s)"
+                + (f" ({self.last_error})" if self.last_error else "")
+            )
+        elif active_trips == 0:
+            status = "Idle"
+            detail = "Tick loop active; 0 active simulation trips"
+        else:
+            status = "Healthy"
+            detail = f"Tick loop active; {active_trips} active trip(s)"
+
+        return {
+            "status": status,
+            "detail": detail,
+            "runner_initialized": True,
+            "tick_loop_executing": tick_loop_executing,
+            "active_simulation_trips": active_trips,
+            "last_successful_tick_at": (
+                self.last_successful_tick_at.isoformat()
+                if self.last_successful_tick_at
+                else None
+            ),
+            "last_successful_gps_ingest_at": (
+                self.last_successful_gps_ingest_at.isoformat()
+                if self.last_successful_gps_ingest_at
+                else None
+            ),
+            "recent_error_count": self.consecutive_errors,
+            "last_error": self.last_error,
+        }
 
     async def _run_loop(self) -> None:
         logger.info("SimulatorRunner started (instance=%s)", self._instance_id)
@@ -129,6 +211,8 @@ class SimulatorRunner:
                 if self._acquire_or_renew_lock():
                     await asyncio.to_thread(self._tick_once)
             except Exception as exc:
+                self.consecutive_errors += 1
+                self.last_error = f"{type(exc).__name__}"
                 logger.warning("Simulator loop error: %s", exc)
 
             try:

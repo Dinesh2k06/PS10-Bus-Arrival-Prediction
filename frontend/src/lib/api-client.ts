@@ -664,6 +664,7 @@ export interface ScheduleCalibrationApplyResponse {
 
 export type SystemServiceHealthStatus =
   | "Healthy"
+  | "Idle"
   | "Degraded"
   | "Unavailable"
   | "Unknown";
@@ -673,6 +674,14 @@ export interface SystemServiceHealthItem {
   label: string;
   status: SystemServiceHealthStatus;
   detail: string;
+  metrics?: {
+    runner_initialized?: boolean;
+    tick_loop_executing?: boolean;
+    active_simulation_trips?: number;
+    last_successful_tick_at?: string | null;
+    last_successful_gps_ingest_at?: string | null;
+    recent_error_count?: number;
+  };
 }
 
 export interface AdminSystemHealthResponse {

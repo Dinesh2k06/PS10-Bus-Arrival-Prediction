@@ -826,9 +826,7 @@ def admin_system_health(
     pg_ok, _ = check_postgres_connection()
     redis_ok, _ = check_redis_connection()
 
-    sim_running = bool(
-        getattr(sim_runner, "_task", None) is not None and not sim_runner._task.done()
-    )
+    sim_diag = sim_runner.get_diagnostics()
 
     if settings.ENABLE_EMBEDDED_WORKER:
         emb_running = bool(
@@ -889,8 +887,18 @@ def admin_system_health(
             {
                 "key": "gps_simulator",
                 "label": "GPS Simulator",
-                "status": "Healthy" if sim_running else "Unavailable",
-                "detail": "10s tick loop active" if sim_running else "Simulator loop stopped",
+                "status": sim_diag["status"],
+                "detail": sim_diag["detail"],
+                "metrics": {
+                    "runner_initialized": sim_diag["runner_initialized"],
+                    "tick_loop_executing": sim_diag["tick_loop_executing"],
+                    "active_simulation_trips": sim_diag["active_simulation_trips"],
+                    "last_successful_tick_at": sim_diag["last_successful_tick_at"],
+                    "last_successful_gps_ingest_at": sim_diag[
+                        "last_successful_gps_ingest_at"
+                    ],
+                    "recent_error_count": sim_diag["recent_error_count"],
+                },
             },
             {
                 "key": "background_worker",

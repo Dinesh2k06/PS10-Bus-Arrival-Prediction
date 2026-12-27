@@ -1267,6 +1267,11 @@ export default function AdminPage() {
                     <p className="mt-1 text-slate-500 dark:text-[#94A3B8]">
                       {svc.detail}
                     </p>
+                    {svc.metrics?.last_successful_gps_ingest_at && (
+                      <p className="mt-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                        Last GPS: {fmtIstTime(svc.metrics.last_successful_gps_ingest_at)} IST
+                      </p>
+                    )}
                   </div>
                 ))
               )}

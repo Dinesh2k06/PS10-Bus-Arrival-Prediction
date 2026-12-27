@@ -36,13 +36,16 @@ SessionLocal = (
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Yield a database session per request."""
+    """Yield a database session per request and clear RLS context before pooling."""
     if SessionLocal is None:
         raise RuntimeError("Database is not configured. Set DATABASE_URL or POSTGRES_* variables.")
+    from app.core.rls import clear_rls_context
+
     db = SessionLocal()
     try:
         yield db
     finally:
+        clear_rls_context(db)
         db.close()
 
 

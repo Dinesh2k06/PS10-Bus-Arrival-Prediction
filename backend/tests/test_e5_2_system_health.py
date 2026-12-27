@@ -36,5 +36,5 @@ def test_admin_system_health_access_and_payload(client: TestClient) -> None:
         "background_worker",
     }.issubset(keys)
     for svc in body["services"]:
-        assert svc["status"] in {"Healthy", "Degraded", "Unavailable", "Unknown"}
+        assert svc["status"] in {"Healthy", "Idle", "Degraded", "Unavailable", "Unknown"}
         assert "password" not in svc["detail"].lower()

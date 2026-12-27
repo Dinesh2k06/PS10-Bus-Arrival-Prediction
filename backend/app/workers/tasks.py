@@ -10,7 +10,8 @@ from sqlalchemy import select
 
 from app.core.database import SessionLocal
 from app.core.redis_client import get_redis_client
-from app.models import Trip, TripStatus
+from app.core.rls import clear_rls_context, set_school_rls_context
+from app.models import School, Trip, TripStatus
 from app.services.eta_service import (
     ETA_CACHE_KEY_PREFIX,
     compute_and_store_trip_etas,
@@ -52,43 +53,52 @@ def monitor_gps_freshness_task() -> dict[str, int]:
     fallback_updated = 0
 
     with SessionLocal() as db:
-        active_trips = db.scalars(
-            select(Trip).where(Trip.status == TripStatus.ACTIVE)
-        ).all()
-        for trip in active_trips:
-            checked += 1
-            latest = get_latest_gps_with_fallback(trip.id, db)
-            last_ts = (
-                datetime.fromisoformat(latest["recorded_at"]) if latest else None
-            )
-            freshness, age_sec = compute_freshness(last_ts, now)
-            publish_trip_event(
-                trip.id,
-                "freshness_update",
-                {
-                    "trip_id": str(trip.id),
-                    "freshness": freshness.value,
-                    "age_seconds": age_sec,
-                    "server_time": now.isoformat(),
-                },
-            )
-            if freshness != GpsFreshness.LIVE:
-                preds = compute_and_store_trip_etas(
-                    db, trip=trip, now=now, persist_rows=False
-                )
-                record_delay_events_from_etas(db, trip=trip, predictions=preds, now=now)
-                if preds:
-                    fallback_updated += 1
+        school_ids = db.scalars(select(School.id)).all()
+        try:
+            for sid in school_ids:
+                set_school_rls_context(db, sid)
+                active_trips = db.scalars(
+                    select(Trip).where(
+                        Trip.school_id == sid,
+                        Trip.status == TripStatus.ACTIVE,
+                    )
+                ).all()
+                for trip in active_trips:
+                    checked += 1
+                    latest = get_latest_gps_with_fallback(trip.id, db)
+                    last_ts = (
+                        datetime.fromisoformat(latest["recorded_at"]) if latest else None
+                    )
+                    freshness, age_sec = compute_freshness(last_ts, now)
                     publish_trip_event(
                         trip.id,
-                        "eta_update",
+                        "freshness_update",
                         {
                             "trip_id": str(trip.id),
                             "freshness": freshness.value,
+                            "age_seconds": age_sec,
                             "server_time": now.isoformat(),
-                            "predictions": [p.model_dump(mode="json") for p in preds],
                         },
                     )
+                    if freshness != GpsFreshness.LIVE:
+                        preds = compute_and_store_trip_etas(
+                            db, trip=trip, now=now, persist_rows=False
+                        )
+                        record_delay_events_from_etas(db, trip=trip, predictions=preds, now=now)
+                        if preds:
+                            fallback_updated += 1
+                            publish_trip_event(
+                                trip.id,
+                                "eta_update",
+                                {
+                                    "trip_id": str(trip.id),
+                                    "freshness": freshness.value,
+                                    "server_time": now.isoformat(),
+                                    "predictions": [p.model_dump(mode="json") for p in preds],
+                                },
+                            )
+        finally:
+            clear_rls_context(db)
     return {"checked": checked, "fallback_updated": fallback_updated}
 
 
@@ -101,7 +111,17 @@ def process_outbox_task() -> dict[str, int]:
         return {"claimed": 0}
 
     with SessionLocal() as db:
-        return process_outbox_batch(db)
+        school_ids = db.scalars(select(School.id)).all()
+        totals = {"claimed": 0, "sent": 0, "failed": 0}
+        try:
+            for sid in school_ids:
+                set_school_rls_context(db, sid)
+                res = process_outbox_batch(db)
+                for k in totals:
+                    totals[k] += int(res.get(k, 0))
+        finally:
+            clear_rls_context(db)
+        return totals
 
 
 @celery_app.task(name="app.workers.tasks.cleanup_inactive_trip_caches_task")
@@ -111,13 +131,21 @@ def cleanup_inactive_trip_caches_task() -> dict[str, int]:
         return {"cleaned": 0}
 
     cleaned = 0
+    active_ids: set[str] = set()
     with SessionLocal() as db:
-        active_ids = {
-            str(tid)
-            for tid in db.scalars(
-                select(Trip.id).where(Trip.status == TripStatus.ACTIVE)
-            ).all()
-        }
+        school_ids = db.scalars(select(School.id)).all()
+        try:
+            for sid in school_ids:
+                set_school_rls_context(db, sid)
+                for tid in db.scalars(
+                    select(Trip.id).where(
+                        Trip.school_id == sid,
+                        Trip.status == TripStatus.ACTIVE,
+                    )
+                ).all():
+                    active_ids.add(str(tid))
+        finally:
+            clear_rls_context(db)
 
     try:
         client = get_redis_client()

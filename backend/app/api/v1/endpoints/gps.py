@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.rls import clear_rls_context, set_school_rls_context
 from app.core.security import hash_token
 from app.models import DeviceCredential
 from app.schemas.gps import GpsIngestRequest, GpsIngestResponse
@@ -51,8 +52,12 @@ def ingest_gps(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Device credential is not scoped to this bus",
         )
-    return ingest_gps_observation(
-        db,
-        payload=payload,
-        expected_school_id=device.school_id,
-    )
+    set_school_rls_context(db, device.school_id)
+    try:
+        return ingest_gps_observation(
+            db,
+            payload=payload,
+            expected_school_id=device.school_id,
+        )
+    finally:
+        clear_rls_context(db)

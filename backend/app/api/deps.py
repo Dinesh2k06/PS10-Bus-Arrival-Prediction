@@ -32,11 +32,15 @@ def get_request_id(request: Request) -> str:
 
 
 def _apply_rls_context(db: Session, user: User) -> None:
-    """Bind school, user, and role to the current DB transaction via SET LOCAL."""
-    # SET LOCAL scopes settings to the current transaction, preventing pool leakage.
-    db.execute(text("SELECT set_config('app.current_school_id', :sid, true)"), {"sid": str(user.school_id)})
-    db.execute(text("SELECT set_config('app.current_user_id', :uid, true)"), {"uid": str(user.id)})
-    db.execute(text("SELECT set_config('app.current_role', :role, true)"), {"role": user.role.value})
+    """Bind school, user, and role transaction-locally (reapplied across commits)."""
+    from app.core.rls import set_rls_context
+
+    set_rls_context(
+        db,
+        school_id=user.school_id,
+        user_id=user.id,
+        role=user.role.value,
+    )
 
 
 def get_current_user(
